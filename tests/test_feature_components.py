@@ -14,7 +14,7 @@ REPOSITORY = Path(__file__).resolve().parents[1]
 
 @unittest.skipUnless(shutil.which("qs"), "Quickshell is required")
 class FeatureComponentTests(unittest.TestCase):
-    def load_components(self, paths, interaction="", niri_config=""):
+    def load_components(self, paths, interaction="", niri_config="", shell_config=None):
         with tempfile.TemporaryDirectory(prefix="feature-qml-") as directory:
             root = Path(directory)
             for name in ("modules", "scripts", "assets", "translations", "GlobalStates.qml"):
@@ -51,7 +51,8 @@ Singleton {
                 parts.mkdir()
                 (parts / "custom.kdl").write_text(niri_config)
                 (config / "niri/config.kdl").write_text('include "config.d/custom.kdl"')
-            (config / "qssettings/config.json").write_text(json.dumps({"wellbeing": {"enable": False}}))
+            (config / "qssettings/config.json").write_text(json.dumps(
+                {"wellbeing": {"enable": False}, **(shell_config or {})}))
             (config / "qssettings/screentime.json").write_text(json.dumps({"version": 1, "days": [
                 {"date": datetime.date.today().isoformat(), "active": 3600, "apps": {"kitty": 3600}}]}))
             for name in ("RemovableDrivePopup", "NetworkSpeedPopup"):
@@ -88,7 +89,7 @@ Singleton {
                 + ('width: item ? item.implicitWidth : 0; height: item ? item.implicitHeight : 0;' if path.endswith("ScreenTimeWidget.qml") else 'anchors.fill: parent;')
                 + ' Component.onCompleted: setSource("' + path + '", '
                 + ('{screenWidth: 1920, screenHeight: 1080, scaledScreenWidth: 1920, scaledScreenHeight: 1080, wallpaperScale: 1, x: 0, y: 0}'
-                   if path.endswith(("ScreenTimeWidget.qml", "ClockWidget.qml")) else '{context: fixtureContext}'
+                   if path.endswith(("ScreenTimeWidget.qml", "ClockWidget.qml", "CustomTextWidget.qml")) else '{context: fixtureContext}'
                    if path.endswith("LockSurface.qml") else '{partition: {device: "/dev/ui-test", label: "USMAN", size: 42948624384, filesystem: "exfat", mountPoint: "", total: null}}'
                    if path.endswith("DrivePartitionRow.qml") else '{}')
                 + '); onLoaded: { console.log("LOADED", source); '
@@ -273,6 +274,25 @@ ShellRoot {
             }
         }
 ''')
+
+    def test_desktop_text_restores_bundled_font_without_opening_settings(self):
+        self.load_components(["modules/ii/background/widgets/customtext/CustomTextWidget.qml"], '''
+        function check(condition, message) { if (!condition) console.error("ASSERTION_FAILED", message); }
+        FontInfo {
+            id: renderedFont
+            font: loader0.item ? loader0.item.children.find(child => "textFormat" in child).font : Qt.font({})
+        }
+        Timer {
+            interval: 700; running: true
+            onTriggered: {
+                const entry = Config.options.background.widgets.customText;
+                fixtureWindow.check(Config.ready && entry.fontFamily === "Pacifico", "saved font is restored");
+                fixtureWindow.check(Qt.fontFamilies().includes("Pacifico"), "bundled font is registered without Settings");
+                fixtureWindow.check(renderedFont.family === "Pacifico", "text renders in the saved font, not a fallback");
+            }
+        }
+''', shell_config={"background": {"widgets": {"customText": {
+            "enable": True, "fontFamily": "Pacifico", "color": "primary"}}}})
 
     def test_desktop_text_custom_fonts_and_manual_colors(self):
         self.load_components(["modules/ii/settings/pages/desktop/WidgetsConfig.qml"], '''

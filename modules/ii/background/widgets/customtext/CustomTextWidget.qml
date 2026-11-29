@@ -107,7 +107,11 @@ AbstractBackgroundWidget {
         selectedTextColor: Appearance.colors.colOnPrimary
         horizontalAlignment: ({ left: TextEdit.AlignLeft, right: TextEdit.AlignRight })[root.configEntry.alignment] ?? TextEdit.AlignHCenter
         font {
-            family: root.configEntry.fontFamily
+            family: {
+                // Register bundled fonts before Qt resolves the saved family.
+                Fonts.load();
+                return root.configEntry.fontFamily;
+            }
             pixelSize: root.fontSize
         }
 

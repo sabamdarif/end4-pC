@@ -180,6 +180,8 @@ and advanced properties remain intact. Rules added in Settings retain their own 
 
 In Settings → Desktop → Widgets, enable **Text** and choose a handwriting font,
 or select **Custom** to show a searchable dropdown of installed fonts with previews.
+Bundled handwriting fonts load automatically, so your choice applies after a
+shell restart without opening Settings or installing the font separately.
 Turn off **Automatic colors** to show the manual color choices.
 
 ### Wi-Fi sharing
