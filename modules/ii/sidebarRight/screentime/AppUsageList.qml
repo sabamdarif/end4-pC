@@ -14,6 +14,7 @@ StyledListView {
     signal limitRequested(string appId)
     clip: true
     spacing: 10
+    animateAppearance: false
     model: root.apps
     StyledText { anchors.centerIn: parent; visible: root.apps.length === 0; text: Translation.tr("Nothing tracked yet") }
     delegate: ColumnLayout {

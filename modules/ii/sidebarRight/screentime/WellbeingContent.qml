@@ -8,7 +8,7 @@ import "../../../../services/Wellbeing.js" as Wellbeing
 
 ColumnLayout {
     id: root
-    property string period: "week"
+    property string period: "day"
     property bool desktop: false
     spacing: desktop ? 8 : 12
     AppLimitSheet { id: limitSheet; desktop: root.desktop }

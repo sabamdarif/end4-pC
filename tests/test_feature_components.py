@@ -431,8 +431,57 @@ animations { slowdown 0.75; }''')
                 loader1.item.weekOffset = -1;
                 fixtureWindow.check(loader1.item.selectedDate === "", "week navigation clears day selection");
                 fixtureWindow.check(loader1.item.week.length === 7, "previous week remains complete");
+                loader1.item.weekOffset = 0;
+                const findBars = (node, list) => {
+                    if ("normalizedRatio" in node) list.push(node);
+                    for (const child of node.children || []) findBars(child, list);
+                };
+                const barsBefore = [];
+                findBars(loader1.item, barsBefore);
+                fixtureWindow.check(barsBefore.length === 7, "weekly chart instantiates 7 bar items");
+                ScreenTime.days = [{date: ScreenTime.todayKey, active: 3660, apps: {kitty: 3660}}];
+                const barsAfter = [];
+                findBars(loader1.item, barsAfter);
+                fixtureWindow.check(barsBefore.every((bar, index) => bar === barsAfter[index]),
+                    "updating ScreenTime.days keeps bar delegates alive instead of dropping and bouncing");
                 loader2.item.days = ScreenTime.days;
                 fixtureWindow.check(loader2.item.apps[0].appId === "kitty", "usage list receives the tracked application");
+            }
+        }
+''')
+
+    def test_wellbeing_settings_page_layout_and_chart_bounds(self):
+        self.load_components(["modules/ii/settings/pages/system/WellbeingConfig.qml"], '''
+        function check(condition, message) { if (!condition) console.error("ASSERTION_FAILED", message); }
+        function descendants(node, found, visited) {
+            if (visited.has(node)) return;
+            visited.add(node);
+            found.push(node);
+            for (const child of [...(node.children || []), ...(node.data || [])]) descendants(child, found, visited);
+        }
+        Timer {
+            interval: 400; running: true
+            onTriggered: {
+                const page = loader0.item;
+                fixtureWindow.check(page.wideLayout === true, "wide settings window uses two-column overview layout");
+                const nodes = [];
+                fixtureWindow.descendants(page, nodes, new Set());
+                const chart = nodes.find(node => "weekOffset" in node && "maxChartWidth" in node);
+                fixtureWindow.check(!!chart, "settings page renders WeeklyChart");
+                fixtureWindow.check(chart.width <= 520, "weekly chart avoids excessive wide spacing");
+                const apps = {};
+                for (let i = 0; i < 10; i++) apps["app" + i] = 120 * (10 - i);
+                ScreenTime.days = [{date: ScreenTime.todayKey, active: 6600, apps: apps}];
+                Config.options.wellbeing.dailyLimit = 60;
+                ScreenTime.setAppLimit("app0", 15);
+                Qt.callLater(() => {
+                    fixtureWindow.check(page.apps.length === 10, "all tracked apps are aggregated");
+                    fixtureWindow.check(page.visibleApps.length === 8, "initial settings list caps at 8 rows without clipping");
+                    page.showAllApps = true;
+                    fixtureWindow.check(page.visibleApps.length === 10, "showAllApps reveals remaining apps");
+                    fixtureWindow.check(page.appLimitEntries.length === 1 && page.appLimitEntries[0] === "app0",
+                        "per-app limit entry is listed");
+                });
             }
         }
 ''')
