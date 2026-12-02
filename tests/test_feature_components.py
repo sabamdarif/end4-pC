@@ -161,10 +161,17 @@ ShellRoot {
                     fixtureWindow.check(!!lock && !!desktop, "both surfaces load shared clock visuals");
                     entry.style = "pixel";
                     entry.styleLocked = "pixel";
-                    entry.pixel.orientation = "horizontal";
+                    entry.pixel.orientation = "vertical";
                 } else if (fixtureWindow.step === 1) {
+                    const pixel = lock.children[2].item;
                     fixtureWindow.check(lock.clockStyle === "pixel" && desktop.clockStyle === "pixel", "pixel style is shared");
-                    fixtureWindow.check(lock.children[2].item.glyphTopLeft === DateTime.digitH0, "lock uses the actual pixel clock");
+                    fixtureWindow.check(pixel.glyphTopLeft === DateTime.digitH0, "lock uses the actual pixel clock");
+                    fixtureWindow.check(pixel.implicitWidth === 260 && pixel.implicitHeight === 290, "vertical pixel clock keeps 2x2 proportions");
+                    fixtureWindow.check(Qt.colorEqual(pixel.tintSoft, Appearance.m3colors.m3primaryFixed)
+                        && Qt.colorEqual(pixel.tintBold, Appearance.m3colors.m3primaryFixedDim),
+                        "pixel clock uses fixed pastel primary tones");
+                    entry.pixel.orientation = "horizontal";
+                } else if (fixtureWindow.step === 2) {
                     fixtureWindow.check(lock.children[2].item.implicitWidth === 420, "lock respects horizontal pixel orientation");
                     fixtureWindow.check(lock.implicitWidth === desktop.implicitWidth && lock.implicitHeight === desktop.implicitHeight,
                         "matching styles have matching dimensions");
@@ -172,7 +179,7 @@ ShellRoot {
                     entry.digital.vertical = true;
                     entry.digital.font.size = 120;
                     entry.color = "tertiary";
-                } else if (fixtureWindow.step === 2) {
+                } else if (fixtureWindow.step === 3) {
                     fixtureWindow.check(lock.clockStyle === "digital" && desktop.clockStyle === "pixel", "locked style is independent");
                     const digital = lock.children[1].item;
                     fixtureWindow.check(digital.isVertical && digital.children[0].font.pixelSize === 120, "lock respects digital layout and font");
