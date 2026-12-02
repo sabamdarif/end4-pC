@@ -182,9 +182,9 @@ Singleton {
                         property bool disableOnLock: false
                         property real x: 60
                         property real y: 144
-                        property string style: "cookie"        // "cookie", "digital", "pixel"
+                        property string style: "cookie"        // "cookie", "digital", "pixel", "cardinal", "bubble", "orbit"
                         property string color: ""
-                        property string styleLocked: "pixel"   // "cookie", "digital", "pixel"
+                        property string styleLocked: "pixel"   // "cookie", "digital", "pixel", "cardinal", "bubble", "orbit"
                         property JsonObject cookie: JsonObject {
                             property int sides: 14
                             property string dialNumberStyle: "numbers" // Options: "dots" , "numbers", "full" , "none"

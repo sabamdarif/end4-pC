@@ -45,8 +45,29 @@ Column {
 
     FadeLoader {
         anchors.horizontalCenter: parent.horizontalCenter
+        shown: root.clockStyle === "cardinal"
+        fade: false
+        sourceComponent: CardinalClock {}
+    }
+
+    FadeLoader {
+        anchors.horizontalCenter: parent.horizontalCenter
+        shown: root.clockStyle === "bubble"
+        fade: false
+        sourceComponent: BubbleClock {}
+    }
+
+    FadeLoader {
+        anchors.horizontalCenter: parent.horizontalCenter
+        shown: root.clockStyle === "orbit"
+        fade: false
+        sourceComponent: OrbitClock {}
+    }
+
+    FadeLoader {
+        anchors.horizontalCenter: parent.horizontalCenter
         shown: Config.options.background.widgets.clock.quote.enable
-            && root.clockStyle === "pixel"
+            && (root.clockStyle === "pixel" || root.clockStyle === "cardinal" || root.clockStyle === "bubble" || root.clockStyle === "orbit")
             && Config.options.background.widgets.clock.quote.text !== ""
         sourceComponent: CookieQuote {}
     }

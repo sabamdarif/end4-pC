@@ -152,7 +152,7 @@ ShellRoot {
             return null;
         }
         Timer {
-            interval: 180; running: true; repeat: true
+            interval: 130; running: true; repeat: true
             onTriggered: {
                 const entry = Config.options.background.widgets.clock;
                 const lock = fixtureWindow.clockContent(loader0.item);
@@ -186,10 +186,18 @@ ShellRoot {
                     fixtureWindow.check(digital.colText === Appearance.colors.colTertiary, "lock resolves the configured color token");
                     entry.styleLocked = "cookie";
                     entry.cookie.sides = 10;
-                } else {
+                } else if (fixtureWindow.step === 4) {
                     fixtureWindow.check(lock.clockStyle === "cookie" && !!lock.children[0].item, "lock loads the actual cookie clock");
                     fixtureWindow.check(desktop.clockStyle === "pixel", "locked style changes do not change the desktop");
                     fixtureWindow.check(!("draggable" in lock), "lock visuals cannot drag or save desktop placement");
+                    entry.styleLocked = "cardinal";
+                    entry.style = "bubble";
+                } else if (fixtureWindow.step === 5) {
+                    fixtureWindow.check(lock.clockStyle === "cardinal" && !!lock.children[3].item, "lock loads cardinal clock style");
+                    fixtureWindow.check(desktop.clockStyle === "bubble" && !!desktop.children[4].item, "desktop loads bubble clock style");
+                    entry.styleLocked = "orbit";
+                } else {
+                    fixtureWindow.check(lock.clockStyle === "orbit" && !!lock.children[5].item, "lock loads orbit clock style");
                     stop();
                 }
                 fixtureWindow.step++;
@@ -278,6 +286,10 @@ ShellRoot {
                 fixtureWindow.check(section.digitalPresent, "desktop style settings remain available");
                 entry.disableOnLock = false;
                 fixtureWindow.check(!toggle.checked && lockedStyle.enabled && section.pixelPresent, "external changes preserve control bindings");
+                const desktopStyle = nodes.find(node => "options" in node && node.text === "Clock style");
+                const values = Array.from({ length: desktopStyle.options.length }, (_, i) => desktopStyle.options[i].value);
+                fixtureWindow.check(["cardinal", "bubble", "orbit"].every(v => values.includes(v)),
+                    "clock settings expose the three new clock styles");
             }
         }
 ''')

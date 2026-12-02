@@ -29,6 +29,38 @@ ContentPage {
         readonly property bool digitalPresent: stylePresent("digital")
         readonly property bool cookiePresent: stylePresent("cookie")
         readonly property bool pixelPresent: stylePresent("pixel")
+        readonly property var styleOptions: [
+            {
+                displayName: Translation.tr("Digital"),
+                icon: "timer_10",
+                value: "digital"
+            },
+            {
+                displayName: Translation.tr("Cookie"),
+                icon: "cookie",
+                value: "cookie"
+            },
+            {
+                displayName: Translation.tr("Pixel"),
+                icon: "grid_view",
+                value: "pixel"
+            },
+            {
+                displayName: Translation.tr("Cardinal"),
+                icon: "schedule",
+                value: "cardinal"
+            },
+            {
+                displayName: Translation.tr("Bubble"),
+                icon: "bubble_chart",
+                value: "bubble"
+            },
+            {
+                displayName: Translation.tr("Orbit"),
+                icon: "orbit",
+                value: "orbit"
+            }
+        ]
 
         GroupedList {
             ConfigSwitch {
@@ -55,23 +87,7 @@ ContentPage {
                 onSelected: newValue => {
                     Config.options.background.widgets.clock.style = newValue;
                 }
-                options: [
-                    {
-                        displayName: Translation.tr("Digital"),
-                        icon: "timer_10",
-                        value: "digital"
-                    },
-                    {
-                        displayName: Translation.tr("Cookie"),
-                        icon: "cookie",
-                        value: "cookie"
-                    },
-                    {
-                        displayName: Translation.tr("Pixel"),
-                        icon: "grid_view",
-                        value: "pixel"
-                    }
-                ]
+                options: settingsClock.styleOptions
             }
             ConfigSelectionArray {
                 text: Translation.tr("Clock style (locked)")
@@ -81,23 +97,7 @@ ContentPage {
                 onSelected: newValue => {
                     Config.options.background.widgets.clock.styleLocked = newValue;
                 }
-                options: [
-                    {
-                        displayName: Translation.tr("Digital"),
-                        icon: "timer_10",
-                        value: "digital"
-                    },
-                    {
-                        displayName: Translation.tr("Cookie"),
-                        icon: "cookie",
-                        value: "cookie"
-                    },
-                    {
-                        displayName: Translation.tr("Pixel"),
-                        icon: "grid_view",
-                        value: "pixel"
-                    }
-                ]
+                options: settingsClock.styleOptions
             }
         }
 
@@ -511,7 +511,7 @@ ContentPage {
                 ConfigSwitch {
                     buttonIcon: "font_download"
                     text: Translation.tr("Follow Clock Font")
-                    enabled: Config.options.background.widgets.clock.style !== "pixel"
+                    enabled: Config.options.background.widgets.clock.style === "digital" || Config.options.background.widgets.clock.style === "cookie"
                     checked: Config.options.background.widgets.clock.quote.followClock
                     onCheckedChanged: {
                         Config.options.background.widgets.clock.quote.followClock = checked;
