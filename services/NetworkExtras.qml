@@ -25,8 +25,11 @@ Singleton {
     property list<var> connections: []
     readonly property list<var> vpnConnections: connections.filter(c => c.type === "vpn" || c.type === "wireguard")
     readonly property list<var> wifiConnections: connections.filter(c => c.type === "802-11-wireless")
+    readonly property list<var> ethernetConnections: connections.filter(c => c.type === "802-3-ethernet")
     readonly property list<var> dnsCapableConnections: connections.filter(c => c.type === "802-11-wireless" || c.type === "802-3-ethernet")
     readonly property string activeConnectionName: connections.find(c => c.active && (c.type === "802-11-wireless" || c.type === "802-3-ethernet"))?.name ?? ""
+
+    signal ethernetConnectionCreated(string uuid)
 
     function isKnownWifi(ssid) {
         return connections.some(c => c.type === "802-11-wireless" && c.name === ssid);
@@ -108,6 +111,30 @@ Singleton {
         });
     }
 
+    // ── Ethernet connections ─────────────────────────────────────────────
+    function connectionUp(uuid) {
+        runAction({ "UUID": uuid }, 'nmcli connection up uuid "$UUID"');
+    }
+
+    function connectionDown(uuid) {
+        runAction({ "UUID": uuid }, 'nmcli connection down uuid "$UUID"');
+    }
+
+    function createEthernetConnection(name, iface) {
+        let args = ["nmcli", "connection", "add", "type", "ethernet"];
+        const trimmedIface = (iface ?? "").trim();
+        const trimmedName = (name ?? "").trim();
+        if (trimmedIface !== "")
+            args.push("ifname", trimmedIface);
+        else
+            args.push("ifname", "*");
+        if (trimmedName !== "")
+            args.push("con-name", trimmedName);
+        actionProc.creatingEthernet = true;
+        actionProc.collected = "";
+        actionProc.exec(args);
+    }
+
     // ── Wifi extras ──────────────────────────────────────────────────────
     // Deleting by uuid, since connection names are not unique
     function forgetConnection(uuid) {
@@ -184,6 +211,8 @@ Singleton {
 
     // ── Plumbing ─────────────────────────────────────────────────────────
     function runAction(env, script) {
+        actionProc.creatingEthernet = false;
+        actionProc.collected = "";
         actionProc.exec({
             "environment": env,
             "command": ["bash", "-c", script]
@@ -194,6 +223,7 @@ Singleton {
         id: actionProc
         environment: ({ LANG: "C", LC_ALL: "C" })
         property string collected: ""
+        property bool creatingEthernet: false
         stdout: StdioCollector {
             onStreamFinished: actionProc.collected += text
         }
@@ -201,10 +231,17 @@ Singleton {
             onStreamFinished: actionProc.collected += text
         }
         onExited: (exitCode, exitStatus) => {
-            root.lastActionOutput = actionProc.collected.trim();
+            const output = actionProc.collected.trim();
+            const wasCreating = actionProc.creatingEthernet;
+            actionProc.creatingEthernet = false;
             actionProc.collected = "";
+            root.lastActionOutput = exitCode === 0 && wasCreating ? "" : output;
             root.refresh();
             if (root.dnsConnection !== "") root.readDns(root.dnsConnection);
+            if (wasCreating && exitCode === 0) {
+                const match = output.match(/\(([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\)/i);
+                if (match) root.ethernetConnectionCreated(match[1]);
+            }
         }
     }
 
@@ -247,7 +284,7 @@ Singleton {
             'echo :::CONNECTIONS\n'
             + 'nmcli -t -f NAME,TYPE,ACTIVE,AUTOCONNECT,DEVICE,UUID connection show 2>/dev/null\n'
             + 'echo :::ETHERNET\n'
-            + 'nmcli -t -f GENERAL.DEVICE,GENERAL.TYPE,GENERAL.STATE,GENERAL.HWADDR,GENERAL.CONNECTION,IP4.ADDRESS,IP6.ADDRESS device show 2>/dev/null\n'
+            + 'nmcli -t -f GENERAL.DEVICE,GENERAL.TYPE,GENERAL.STATE,GENERAL.HWADDR,GENERAL.CONNECTION,GENERAL.CON-UUID,WIRED-PROPERTIES.CARRIER,IP4.ADDRESS,IP4.GATEWAY,IP4.DNS,IP6.ADDRESS,IP6.GATEWAY,IP6.DNS device show 2>/dev/null\n'
             + 'echo :::BLOCKY\n'
             + '[ -f /etc/blocky/config.yml ] && echo present || echo absent\n'
             + 'systemctl is-active blocky.service 2>/dev/null || true\n']
@@ -290,7 +327,12 @@ Singleton {
                     const key = line.slice(0, i);
                     const val = line.slice(i + 1).replace(/\\:/g, ":");
                     if (key === "GENERAL.DEVICE") {
-                        cur = { iface: val, type: "", state: "", mac: "", connection: "", ip4: [], ip6: [] };
+                        cur = {
+                            iface: val, type: "", state: "", mac: "", connection: "",
+                            connectionUuid: "", carrier: false,
+                            ip4: [], ip4Gateway: "", ip4Dns: [],
+                            ip6: [], ip6Gateway: "", ip6Dns: []
+                        };
                         devices.push(cur);
                     } else if (!cur) {
                         continue;
@@ -305,10 +347,22 @@ Singleton {
                         cur.mac = val;
                     } else if (key === "GENERAL.CONNECTION") {
                         cur.connection = val === "--" ? "" : val;
+                    } else if (key === "GENERAL.CON-UUID") {
+                        cur.connectionUuid = val === "--" ? "" : val;
+                    } else if (key === "WIRED-PROPERTIES.CARRIER") {
+                        cur.carrier = val === "on" || val === "yes";
                     } else if (key.startsWith("IP4.ADDRESS")) {
                         cur.ip4.push(val);
+                    } else if (key === "IP4.GATEWAY") {
+                        cur.ip4Gateway = val === "--" ? "" : val;
+                    } else if (key.startsWith("IP4.DNS")) {
+                        cur.ip4Dns.push(val);
                     } else if (key.startsWith("IP6.ADDRESS")) {
                         cur.ip6.push(val);
+                    } else if (key === "IP6.GATEWAY") {
+                        cur.ip6Gateway = val === "--" ? "" : val;
+                    } else if (key.startsWith("IP6.DNS")) {
+                        cur.ip6Dns.push(val);
                     }
                 }
                 root.ethernetDevices = devices.filter(d => d.type === "ethernet");

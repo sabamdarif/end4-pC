@@ -47,8 +47,14 @@ Singleton {
      * clear a stale PSK (nmcli silently ignores an empty one). `reactivate`
      * re-ups the connection so a live one picks the changes up.
      */
-    function applyChanges(changes, resetSecurity, reactivate) {
+    function applyChanges(changes, resetSecurity, reactivate, removeSettings) {
         if (root.applying || root.uuid === "") return;
+
+        let pending = [];
+        if (Array.isArray(removeSettings)) {
+            for (const setting of removeSettings)
+                pending.push(["nmcli", "connection", "modify", "uuid", root.uuid, "remove", String(setting)]);
+        }
 
         // argv, never a shell string: every value here is user input
         let args = ["nmcli", "connection", "modify", "uuid", root.uuid];
@@ -57,7 +63,6 @@ Singleton {
         for (const key in changes)
             args.push(key, String(changes[key]));
 
-        let pending = [];
         if (args.length > 5)
             pending.push(args);
         if (reactivate)

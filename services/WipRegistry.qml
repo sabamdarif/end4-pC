@@ -10,7 +10,7 @@ Singleton {
         "permissions": true,
         "location": true,
         "firewall": true,
-        "ethernet_config": true,
+        "ethernet_config": false,
         "hidden_wifi": true,
         "wifi_qr": true,
         "network_details": true,

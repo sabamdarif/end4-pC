@@ -138,6 +138,10 @@ ShellRoot {
                               "modules/ii/settings/pages/network/WifiConfig.qml",
                               "modules/ii/settings/pages/network/WifiProfileEditor.qml"])
 
+    def test_ethernet_components_load(self):
+        self.load_components(["modules/ii/settings/pages/network/EthernetConfig.qml",
+                              "modules/ii/settings/pages/network/EthernetProfileEditor.qml"])
+
     def test_lock_clock_reuses_desktop_styles_and_shared_settings(self):
         self.load_components(["modules/ii/lock/LockSurface.qml",
                               "modules/ii/background/widgets/clock/ClockWidget.qml"], '''
