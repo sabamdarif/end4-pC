@@ -229,6 +229,28 @@ reuses it for the launcher's `settings:` search, so neither keeps its own page l
   changes only shell-managed entries; `New key` adds a separate key for the action.
   Keep the dux-shell MIT notice in `assets/licenses/dux-shell.txt`.
 
+### Flatpak permissions
+
+- `services/FlatpakPermissions.qml` owns the settings page's serialized requests and
+  state. `scripts/flatpak/permissions.py` discovers installations through libflatpak,
+  merges metadata/system/global/app overrides and talks to the portal permission store.
+  The worker watches relevant files and portal signals without polling.
+- Static edits update only user overrides. Validate in an isolated Flatpak installation,
+  then merge only the changed keys into the original GLib keyfile and publish atomically.
+  Environment values use validated GLib serialization, never command-line arguments.
+  Preserve unknown keys, comments and conditional rules. Refuse malformed files, symlink
+  replacements and stale revisions. Reset/undo must not overwrite intervening edits.
+- Permission controls use a stable schema so refreshed state does not destroy input drafts.
+  Portals are per app, require permission-store version 2 and existing table entries, and
+  never create tables. Inherited persistent paths and USB entries are not removable.
+  Keep Flatseal's GPL attribution in `assets/licenses/flatseal.txt`.
+- Selecting an app must never wedge the page: app changes defer until the searchable
+  selector closes, permission-store activation has a short bound and caches failures,
+  and a stalled worker is timed out instead of leaving controls disabled.
+- The Flatpak tests use a temporary offline app and private D-Bus permission store.
+  The complete page-control test requires a running Wayland compositor; never test writes
+  against a user's installed apps or their live portal permission store.
+
 ### Wallpaper colors
 
 - `scripts/colors/switchwall.sh` owns wallpaper changes and invokes `scripts/colors/matugen.py`.

@@ -18,7 +18,7 @@ Singleton {
         "bluetooth_device_details": true,
         "xkb_remap": true,
         "terminal_picker": true,
-        "flatpak_permissions": true,
+        "flatpak_permissions": false,
         "window_rules": true,
         "inactive_window_opacity": true,
         "gestures_hotcorners": true,

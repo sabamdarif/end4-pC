@@ -254,6 +254,50 @@ Old cache data is imported only if its boot date is today; the old file is left
 untouched. Invalid history stops the tracker instead of overwriting your data.
 Date/chart helpers are adapted from dux-shell under its MIT license.
 
+## Flatpak permissions
+
+Open **Settings → Apps → Flatpak permissions** to manage Flatpak sandbox access
+without opening Flatseal. Search by app name inside the **Application** selector,
+or choose **All applications** for user-wide defaults that also cover future installs.
+User, system and custom installations are discovered automatically, including a
+custom `FLATPAK_USER_DIR`. Changes always go into the user override directory, never
+system files or the shell's JSON settings.
+App information shows the app icon, name, author, version, release date and runtime
+when available. **Show details** opens GNOME Software when installed; it is disabled
+otherwise. The current Flatpak version and override file path are shown below the
+permission groups.
+
+The page includes Flatseal's share, socket, device, allow, filesystem, persistent,
+environment, session/system D-Bus, USB and portal permission groups:
+
+- Switches save immediately.
+- Add or edit filesystem paths using `:ro`, `:rw` or `:create`. Prefix a path with
+  `!` to block it. Flatpak stores read-write access without the `:rw` suffix.
+- Enter environment variables as `NAME=VALUE`, including empty values. D-Bus rows
+  support **Talk**, **Own** and **Block** policies. USB queries accept forms such as
+  `vnd:0123+dev:4567`, `cls:03:*` and `all`; blocked devices take precedence.
+- Removing a filesystem, environment or bus row records a denial/unset. Use its
+  inherit action to restore defaults. Inherited persistent paths and USB queries
+  cannot be removed here, matching Flatseal's restrictions.
+- Background, notifications, microphone, speakers, camera and location portals
+  support **Ask**, **Allow** and **Deny**. Ask clears the stored decision. These
+  controls require permission-store version 2 and an existing portal table entry;
+  they remain disabled with a reason when unavailable. Applications that bypass
+  portals are not controlled by these portal decisions.
+- **Reset permissions** asks for confirmation, then removes the selected user
+  overrides and supported portal decisions. **Undo reset** restores them during
+  the same selection/session, unless external changes would be overwritten.
+
+Restart running apps after static permission changes. Broad host filesystem,
+device or bus access weakens the sandbox. Unknown overrides and conditional rules
+are preserved and shown in **Current user overrides**; conditional rules are not
+editable with the switches. External changes refresh automatically without clearing
+an unfinished edit for the same app. Invalid values stay in the field with an error.
+
+The permission catalog and portal behavior are adapted from
+[Flatseal](https://github.com/tchx84/Flatseal) under GPL-3.0-or-later, with attribution
+in `assets/licenses/flatseal.txt`.
+
 ## 📦 Runtime dependencies
 
 > [!NOTE]
@@ -295,6 +339,7 @@ Only the core list is needed for the shell to start and work. Feature-gated pack
 | Mount and safely eject drives | `udisksctl` | udisks2 |
 | SMART drive health | `smartctl` | smartmontools |
 | MTP phones | `gio`, Python `gi`, GVfs MTP backend | glib2, python-gobject, gvfs-mtp |
+| Flatpak permission editor | `flatpak`, Python `gi` with Flatpak/Gio bindings; portal permission store for dynamic permissions | flatpak, python-gobject, xdg-desktop-portal |
 | Audio visualizer | `cava` | cava |
 | Stop an existing screen recording | `wf-recorder` | wf-recorder |
 | System sound fallbacks | `paplay`, `pw-play`, `canberra-gtk-play` (first available wins) | libpulse, pipewire-audio, libcanberra |
