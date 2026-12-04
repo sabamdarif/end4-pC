@@ -667,7 +667,7 @@ Item {
                                                 Layout.alignment: Qt.AlignHCenter
                                                 implicitWidth: 54
                                                 implicitHeight: 54
-                                                source: Quickshell.iconPath(appTile.modelData.iconName, "application-x-executable")
+                                                source: AppService.resolveIcon(appTile.modelData.iconName, "application-x-executable")
                                             }
 
                                             StyledText {

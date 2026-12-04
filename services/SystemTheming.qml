@@ -135,10 +135,14 @@ Singleton {
             (gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null || echo) | tr -d "'"
             (gsettings get org.gnome.desktop.interface cursor-theme 2>/dev/null || echo) | tr -d "'"
             gsettings get org.gnome.desktop.interface cursor-size 2>/dev/null || echo 24
+            echo :::QT_ICON
+            cfg="\${XDG_CONFIG_HOME:-\$HOME/.config}"
+            (grep -m1 '^icon_theme=' "$cfg/qt6ct/qt6ct.conf" 2>/dev/null | cut -d= -f2-) || true
+            (grep -m1 '^icon_theme=' "$cfg/qt5ct/qt5ct.conf" 2>/dev/null | cut -d= -f2-) || true
         `]
         stdout: StdioCollector {
             onStreamFinished: {
-                const data = { ICON: [], GTK: [], CURSOR: [], CURRENT: [] }
+                const data = { ICON: [], GTK: [], CURSOR: [], CURRENT: [], QT_ICON: [] }
                 let bucket = ""
                 for (const rawLine of text.split("\n")) {
                     const line = rawLine.trim()
@@ -155,6 +159,11 @@ Singleton {
                 root.currentGtkTheme = data.CURRENT[1] ?? ""
                 root.currentCursorTheme = data.CURRENT[2] ?? ""
                 root.currentCursorSize = parseInt(data.CURRENT[3]) || 24
+                const qt6Icon = data.QT_ICON[0] ?? ""
+                const qt5Icon = data.QT_ICON[1] ?? ""
+                if (root.currentIconTheme !== "" && (qt6Icon === "" || qt5Icon === "")) {
+                    Quickshell.execDetached(["bash", `${root.scriptDir}/set-icon-theme.sh`, root.currentIconTheme])
+                }
             }
         }
     }

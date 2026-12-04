@@ -174,7 +174,7 @@ Item {
                         model: root.desktopEntry?.actions ?? []
                         delegate: ContextMenuItem {
                             required property var modelData
-                            iconSource: modelData.icon ? Quickshell.iconPath(modelData.icon, true) : ""
+                            iconSource: modelData.icon ? AppService.resolveIcon(modelData.icon, "") : ""
                             iconName: "chevron_right"
                             label: modelData.name
                             onClicked: {
