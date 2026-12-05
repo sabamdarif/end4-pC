@@ -71,17 +71,16 @@ The regression suite uses temporary data, offscreen Quickshell fixtures, and pri
 sessions. Tests requiring `qs`, `dbus-run-session`, `notify-send`, `cliphist`, or Python
 PyGObject (`gi`) skip when those dependencies are absent. Shell helper tests also need
 Bash and the usual core utilities. Set `TMPDIR` to a writable scratch directory if needed.
-The shortcuts page loading check uses an isolated config on a running Wayland compositor
-and skips when no compositor is available.
-
-The Flatpak page-control test opens a visible window and is skipped by default. Run it
-only when explicitly requested:
+The shortcuts page loading check and Flatpak page-control test open visible windows on a
+running Wayland compositor and are skipped by default. Run them only when explicitly
+requested:
 
 ```bash
+QS_RUN_VISIBLE_TESTS=1 python3 -m unittest discover -s tests -p test_niri_shortcuts.py -v
 QS_RUN_VISIBLE_TESTS=1 python3 -m unittest discover -s tests -p test_flatpak_permissions.py -v
 ```
 
-Its background permission and private D-Bus tests still run normally without this flag.
+Their parser, persistence, background permission, and private D-Bus tests still run normally without this flag.
 
 For the Quickshell check, a timeout is expected if the shell remains running. Confirm the log reaches `Configuration Loaded` and inspect new QML errors. Existing environment warnings, such as a missing compositor connection or another notification server, may be unrelated.
 

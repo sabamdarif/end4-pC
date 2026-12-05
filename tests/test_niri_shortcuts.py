@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from ui_test_utils import prepare_niri_config_fixture, qml_block
 
@@ -210,11 +211,8 @@ ShellRoot {
             self.assertEqual((managed / "binds.kdl").read_text().split("binds", 1)[1].strip(), "{\n}")
 
 
-@unittest.skipUnless(shutil.which("qs") and shutil.which("niri") and os.environ.get("WAYLAND_DISPLAY")
-                     and (Path(os.environ.get("XDG_RUNTIME_DIR", "")) / os.environ["WAYLAND_DISPLAY"]).is_socket(),
-                     "Quickshell, niri and a running Wayland compositor are required")
 class ShortcutPageLoadingTests(unittest.TestCase):
-    def test_url_loaded_page_resolves_rows_and_opens_editor(self):
+    def run_page_check(self):
         with tempfile.TemporaryDirectory(prefix="shortcut-page-") as directory:
             root = Path(directory)
             for name in ("modules", "services", "scripts", "assets", "GlobalStates.qml"):
@@ -308,3 +306,33 @@ ShellRoot {
             self.assertIn("SHORTCUT_PAGE_TEST_DONE", output)
             for error in ("ASSERTION_FAILED", "is not a type", "is not installed", "TypeError", "ReferenceError"):
                 self.assertNotIn(error, output)
+
+    def test_url_loaded_page_resolves_rows_and_opens_editor(self):
+        if os.environ.get("QS_RUN_VISIBLE_TESTS") != "1":
+            self.skipTest("Visible UI test is opt-in; set QS_RUN_VISIBLE_TESTS=1")
+        if not (shutil.which("qs") and shutil.which("niri") and os.environ.get("WAYLAND_DISPLAY")
+                and (Path(os.environ.get("XDG_RUNTIME_DIR", "")) / os.environ["WAYLAND_DISPLAY"]).is_socket()):
+            self.skipTest("Quickshell, niri and a running Wayland compositor are required")
+        self.run_page_check()
+
+
+class ShortcutPageOptInTests(unittest.TestCase):
+    def test_visible_page_does_not_launch_without_explicit_opt_in(self):
+        case = ShortcutPageLoadingTests("test_url_loaded_page_resolves_rows_and_opens_editor")
+        with patch.dict(os.environ, {}, clear=True), patch.object(case, "run_page_check") as run:
+            for value in (None, "", "0", "true"):
+                with self.subTest(value=value):
+                    if value is not None:
+                        os.environ["QS_RUN_VISIBLE_TESTS"] = value
+                    with self.assertRaisesRegex(unittest.SkipTest, "QS_RUN_VISIBLE_TESTS=1"):
+                        case.test_url_loaded_page_resolves_rows_and_opens_editor()
+            run.assert_not_called()
+
+    def test_visible_page_runs_when_explicitly_enabled(self):
+        case = ShortcutPageLoadingTests("test_url_loaded_page_resolves_rows_and_opens_editor")
+        with patch.dict(os.environ, {"QS_RUN_VISIBLE_TESTS": "1", "WAYLAND_DISPLAY": "fixture"}), \
+                patch.object(shutil, "which", return_value="qs"), \
+                patch.object(Path, "is_socket", return_value=True), \
+                patch.object(case, "run_page_check") as run:
+            case.test_url_loaded_page_resolves_rows_and_opens_editor()
+            run.assert_called_once_with()
