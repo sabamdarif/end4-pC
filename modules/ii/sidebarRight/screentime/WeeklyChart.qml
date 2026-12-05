@@ -61,7 +61,7 @@ ColumnLayout {
         Layout.alignment: Qt.AlignHCenter
         spacing: root.compact ? 4 : 10
         ColumnLayout {
-            visible: !root.compact
+            visible: !root.compact && root.plotHeight >= 110
             Layout.alignment: Qt.AlignTop
             Layout.minimumWidth: implicitWidth
             Layout.preferredWidth: implicitWidth
@@ -75,13 +75,12 @@ ColumnLayout {
             }
             Item { Layout.fillHeight: true }
             StyledText {
-                visible: root.plotHeight >= 110
                 text: ScreenTime.formatTime(root.axis.top / 2)
                 font.pixelSize: Appearance.font.pixelSize.smallest
                 color: Appearance.colors.colSubtext
                 tabularNums: true
             }
-            Item { Layout.fillHeight: true; visible: root.plotHeight >= 110 }
+            Item { Layout.fillHeight: true }
             StyledText {
                 text: ScreenTime.formatTime(0)
                 font.pixelSize: Appearance.font.pixelSize.smallest

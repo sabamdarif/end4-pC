@@ -44,7 +44,10 @@ AbstractBackgroundWidget {
                     }
                 }
             }
-            WindowDialogSeparator {}
+            WindowDialogSeparator {
+                Layout.leftMargin: 0
+                Layout.rightMargin: 0
+            }
             StyledText {
                 Layout.fillWidth: true
                 visible: !ScreenTime.tracking || ScreenTime.lastError !== ""

@@ -619,6 +619,11 @@ animations { slowdown 0.75; }''')
     def test_desktop_wellbeing_is_interactive_without_opening_quick_settings(self):
         self.load_components(["modules/ii/background/widgets/screentime/ScreenTimeWidget.qml"], '''
         function check(condition, message) { if (!condition) console.error("ASSERTION_FAILED", message); }
+        function checkDivider(divider) {
+            const left = divider.mapToItem(divider.parent, 0, 0).x;
+            fixtureWindow.check(divider.width > 0 && left >= 0 && left + divider.width <= divider.parent.width,
+                "header divider stays within the content width");
+        }
         function descendants(node, found, visited) {
             if (visited.has(node)) return;
             visited.add(node);
@@ -635,6 +640,11 @@ animations { slowdown 0.75; }''')
                 fixtureWindow.check(tips.every(tip => !tip.visible), "tooltips stay hidden while the chart is not hovered");
                 const content = nodes.find(node => "desktop" in node && "period" in node);
                 fixtureWindow.check(!!content, "desktop hosts the shared detailed wellbeing content");
+                const chart = nodes.find(node => "weekOffset" in node && "maxChartWidth" in node);
+                const axisLabel = nodes.find(node => "text" in node && node.text === ScreenTime.formatTime(chart.axis.top));
+                fixtureWindow.check(!axisLabel.visible, "desktop chart does not reserve the time axis");
+                const divider = content.parent.children.find(node => node.implicitHeight === 1);
+                fixtureWindow.checkDivider(divider);
                 const limits = nodes.find(node => "presentFor" in node);
                 limits.presentFor("kitty");
                 fixtureWindow.check(GlobalStates.desktopWidgetKeyboardFocus, "desktop limit editor requests keyboard focus");
@@ -653,6 +663,7 @@ animations { slowdown 0.75; }''')
                 Config.options.background.widgets.screentime.sizeMode = "1x4";
                 Qt.callLater(() => {
                     fixtureWindow.check(loader0.item.width === 480, "wide card keeps a compact width");
+                    fixtureWindow.checkDivider(divider);
                     fixtureWindow.check(footer.mapToItem(loader0.item, 0, 0).y + footer.height <= loader0.item.height,
                         "wide limit controls fit inside the card too");
                 });
