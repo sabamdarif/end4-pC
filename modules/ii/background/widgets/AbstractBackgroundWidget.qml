@@ -18,8 +18,9 @@ AbstractWidget {
     property bool visibleWhenLocked: Config.options.lock.showWidgets
     property var configEntry: Config.options.background.widgets[configEntryName]
     property string placementStrategy: configEntry.placementStrategy
-    property real targetX: Math.max(0, Math.min(configEntry.x, scaledScreenWidth - width))
-    property real targetY : Math.max(0, Math.min(configEntry.y, scaledScreenHeight - height))
+    property real edgeOverflow: 0
+    property real targetX: Math.max(-edgeOverflow, Math.min(configEntry.x, scaledScreenWidth - width + edgeOverflow))
+    property real targetY : Math.max(-edgeOverflow, Math.min(configEntry.y, scaledScreenHeight - height + edgeOverflow))
     x: targetX
     y: targetY
     visible: opacity > 0
@@ -41,8 +42,8 @@ AbstractWidget {
     onReleased: {
         configEntry.x = root.x;
         configEntry.y = root.y;
-        root.targetX = Qt.binding(() => Math.max(0, Math.min(configEntry.x, scaledScreenWidth - width)));
-        root.targetY = Qt.binding(() => Math.max(0, Math.min(configEntry.y, scaledScreenHeight - height)));
+        root.targetX = Qt.binding(() => Math.max(-root.edgeOverflow, Math.min(configEntry.x, scaledScreenWidth - width + root.edgeOverflow)));
+        root.targetY = Qt.binding(() => Math.max(-root.edgeOverflow, Math.min(configEntry.y, scaledScreenHeight - height + root.edgeOverflow)));
         root.restoreXYBinding();
     }
 

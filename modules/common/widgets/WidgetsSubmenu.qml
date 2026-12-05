@@ -25,7 +25,7 @@ Item {
         { key: "customText",  icon: "text_fields",        name: Translation.tr("Text") },
         { key: "github",      icon: "code",               name: Translation.tr("GitHub Heatmap") },
         { key: "screentime",  icon: "schedule",           name: Translation.tr("Screen Time") },
-        { key: "ducky",       icon: "pets",               name: Translation.tr("Buffer Ducky") },
+        { key: "ducky",       icon: "pets",               name: Translation.tr("Desktop Pet") },
     ]
 
     Rectangle {

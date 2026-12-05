@@ -42,6 +42,7 @@ Singleton {
     property string wallpaperSwitchScriptPath: FileUtils.trimFileProtocol(`${Directories.scriptPath}/colors/switchwall.sh`)
     property string userActions: FileUtils.trimFileProtocol(`${Directories.shellConfig}/actions`)
     property string systemSounds: FileUtils.trimFileProtocol(`${Directories.shellConfig}/sounds`)
+    property string petGifs: FileUtils.trimFileProtocol(`${Directories.shellConfig}/pet-gifs`)
     property string userAvatarPathAccountsService: FileUtils.trimFileProtocol(`/var/lib/AccountsService/icons/${SystemInfo.username}`)
     property string userAvatarPathRicersAndWeirdSystems: FileUtils.trimFileProtocol(`${Directories.home}.face`)
     property string userAvatarPathRicersAndWeirdSystems2: FileUtils.trimFileProtocol(`${Directories.home}.face.icon`)
@@ -54,6 +55,7 @@ Singleton {
         Quickshell.execDetached(["bash", "-c", `rm -rf '${cliphistDecode}'; mkdir -p '${cliphistDecode}'`])
         Quickshell.execDetached(["mkdir", "-p", `${userActions}`])
         Quickshell.execDetached(["mkdir", "-p", `${systemSounds}`])
+        Quickshell.execDetached(["mkdir", "-p", `${petGifs}`])
         Quickshell.execDetached(["rm", "-rf", `${tempImages}`])
     }
 }

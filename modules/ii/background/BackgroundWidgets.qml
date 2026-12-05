@@ -212,7 +212,7 @@ WidgetCanvas {
         shown: Config.options.background.widgets.ducky.enable
             && (Config.options.background.screenList.length === 0
                 || Config.options.background.screenList.includes(root.panel.screen.name))
-        sourceComponent: DuckyWidget {
+        sourceComponent: DesktopPets {
             screenWidth: root.panel.screen.width
             screenHeight: root.panel.screen.height
             scaledScreenWidth: root.panel.screen.width

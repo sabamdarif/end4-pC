@@ -336,6 +336,10 @@ Singleton {
                         property real x: 48
                         property real y: 444
                         property real z: 0
+                        property string pet: "psyduck"
+                        property bool showThoughtCloud: true
+                        property string thoughtText: ""
+                        property real imageScale: 1.0
                     }
                 }
                 property list<string> screenList: [] 

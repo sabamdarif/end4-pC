@@ -1,10 +1,12 @@
 import QtQuick
+import QtQuick.Dialogs
 import QtQuick.Layouts
 import qs
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.common.functions
+import qs.modules.ii.background.widgets.ducky
 import Quickshell
 import "."
 
@@ -108,7 +110,7 @@ ContentPage {
                     {
                         key: "ducky",
                         icon: "pets",
-                        name: Translation.tr("Buffer Ducky"),
+                        name: Translation.tr("Desktop Pet"),
                         enabled: Config.options.background.widgets.ducky.enable
                     }
                 ]
@@ -461,6 +463,228 @@ ContentPage {
                     currentValue: settingsCustomText.entry.color
                     onSelected: newValue => {
                         settingsCustomText.entry.color = newValue
+                    }
+                }
+            }
+        }
+
+        ContentSection {
+            id: settingsPet
+            icon: "pets"
+            shape: MaterialShape.Shape.Puffy
+            title: Translation.tr("Desktop Pet")
+            visible: settingsPet.entry.enable
+
+            readonly property var entry: Config.options.background.widgets.ducky
+
+            PetCatalog {
+                id: petCatalog
+                onFallbackPickerRequested: petGifFallbackDialog.open()
+            }
+
+            FileDialog {
+                id: petGifFallbackDialog
+                title: Translation.tr("Choose animated GIF")
+                nameFilters: [Translation.tr("Animated images (*.gif *.webp *.apng)")]
+                onAccepted: petCatalog.importCustomGif(selectedFile)
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: 4
+                spacing: 8
+
+                StyledText {
+                    text: Translation.tr("Animation")
+                    font.pixelSize: Appearance.font.pixelSize.normal
+                    font.weight: Font.Medium
+                    color: Appearance.colors.colOnSecondaryContainer
+                }
+
+                Item { Layout.fillWidth: true }
+
+                RippleButtonWithIcon {
+                    mainText: Translation.tr("Add GIF")
+                    materialIcon: "add_photo_alternate"
+                    onClicked: petCatalog.pickCustomGif()
+                }
+            }
+
+            NoticeBox {
+                Layout.fillWidth: true
+                visible: petCatalog.lastError !== ""
+                materialIcon: "error"
+                text: petCatalog.lastError
+            }
+
+            GridLayout {
+                id: petPreviewGrid
+                Layout.fillWidth: true
+                columns: Math.max(2, Math.floor(width / 155))
+                rowSpacing: 8
+                columnSpacing: 8
+
+                Repeater {
+                    model: petCatalog.allPets
+                    delegate: Item {
+                        id: petCardWrapper
+                        required property var modelData
+                        readonly property bool selected: settingsPet.entry.pet === modelData.id
+
+                        Layout.fillWidth: true
+                        implicitHeight: 142
+
+                        RippleButton {
+                            anchors.fill: parent
+                            toggled: petCardWrapper.selected
+                            padding: 10
+                            buttonRadius: Appearance.rounding.normal
+                            buttonRadiusPressed: Appearance.rounding.small
+                            border: true
+                            borderWidth: petCardWrapper.selected ? 2 : 1
+                            colBorder: petCardWrapper.selected ? Appearance.colors.colPrimary : Appearance.colors.colLayer0Border
+                            colBackground: Appearance.colors.colLayer1
+                            colBackgroundHover: Appearance.colors.colLayer1Hover
+                            colRipple: Appearance.colors.colLayer1Active
+                            colBackgroundToggled: Appearance.colors.colSecondaryContainer
+                            colBackgroundToggledHover: Appearance.colors.colSecondaryContainerHover
+                            colRippleToggled: Appearance.colors.colSecondaryContainerActive
+                            onClicked: settingsPet.entry.pet = petCardWrapper.modelData.id
+
+                            contentItem: ColumnLayout {
+                                spacing: 6
+
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    radius: Math.max(Appearance.rounding.unsharpen, Appearance.rounding.normal - 6)
+                                    color: petCardWrapper.selected ? Appearance.colors.colLayer1 : Appearance.colors.colLayer2
+
+                                    AnimatedImage {
+                                        anchors.fill: parent
+                                        anchors.margins: 6
+                                        source: petCardWrapper.modelData.source
+                                        cache: !petCardWrapper.modelData.isCustom
+                                        playing: settingsPet.visible && page.visible
+                                        asynchronous: true
+                                        fillMode: Image.PreserveAspectFit
+                                        smooth: true
+                                    }
+                                }
+
+                                StyledText {
+                                    Layout.fillWidth: true
+                                    text: petCardWrapper.modelData.name
+                                    elide: Text.ElideRight
+                                    horizontalAlignment: Text.AlignHCenter
+                                    font.pixelSize: Appearance.font.pixelSize.small
+                                    font.weight: petCardWrapper.selected ? Font.DemiBold : Font.Normal
+                                    color: petCardWrapper.selected
+                                        ? Appearance.colors.colOnSecondaryContainer
+                                        : Appearance.colors.colOnLayer1
+                                }
+                            }
+                        }
+
+                        RippleButton {
+                            visible: Boolean(petCardWrapper.modelData.isCustom)
+                            z: 2
+                            anchors {
+                                top: parent.top
+                                right: parent.right
+                                topMargin: 14
+                                rightMargin: 14
+                            }
+                            padding: 0
+                            implicitWidth: 28
+                            implicitHeight: 28
+                            buttonRadius: Appearance.rounding.full
+                            buttonRadiusPressed: Appearance.rounding.small
+                            colBackground: Appearance.colors.colLayer0
+                            colBackgroundHover: Appearance.colors.colLayer0Hover
+                            colRipple: Appearance.colors.colLayer0Active
+                            onClicked: petCatalog.removeCustomGif(petCardWrapper.modelData.id)
+
+                            contentItem: MaterialSymbol {
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                                text: "delete"
+                                iconSize: Appearance.font.pixelSize.normal
+                                color: Appearance.colors.colError
+                            }
+
+                            StyledToolTip {
+                                text: Translation.tr("Remove custom GIF")
+                            }
+                        }
+                    }
+                }
+            }
+
+            ConfigSelectionArray {
+                text: Translation.tr("Layout")
+                icon: "view_agenda"
+                currentValue: settingsPet.entry.sizeMode
+                onSelected: newValue => {
+                    settingsPet.entry.sizeMode = newValue;
+                }
+                options: [
+                    {
+                        displayName: Translation.tr("Standard"),
+                        icon: "crop_square",
+                        value: "2x2"
+                    },
+                    {
+                        displayName: Translation.tr("Wide"),
+                        icon: "view_week",
+                        value: "1x4"
+                    }
+                ]
+            }
+
+            GroupedList {
+                ConfigSlider {
+                    text: Translation.tr("Pet scale")
+                    buttonIcon: "zoom_out_map"
+                    usePercentTooltip: true
+                    value: (settingsPet.entry.imageScale ?? 1.0) * 100
+                    from: 60
+                    to: 140
+                    stopIndicatorValues: [100]
+                    onValueChanged: {
+                        settingsPet.entry.imageScale = Math.round(value) / 100;
+                    }
+                }
+
+                ConfigSwitch {
+                    Layout.fillWidth: true
+                    buttonIcon: "chat_bubble"
+                    text: Translation.tr("Show thought cloud")
+                    checked: settingsPet.entry.showThoughtCloud
+                    onCheckedChanged: {
+                        settingsPet.entry.showThoughtCloud = checked;
+                    }
+                }
+
+                ConfigTextArea {
+                    id: petThoughtField
+                    visible: settingsPet.entry.showThoughtCloud
+                    Layout.fillWidth: true
+                    buttonIcon: "edit_note"
+                    text: Translation.tr("Thought cloud text")
+                    placeholderText: Translation.tr("Leave empty for preset default (supports %ram%)")
+                    value: settingsPet.entry.thoughtText || ""
+                    onValueChanged: {
+                        if (textArea.activeFocus) petThoughtDebounce.restart();
+                    }
+
+                    Timer {
+                        id: petThoughtDebounce
+                        interval: 500
+                        repeat: false
+                        onTriggered: {
+                            settingsPet.entry.thoughtText = petThoughtField.value;
+                        }
                     }
                 }
             }

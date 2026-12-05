@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
-import Quickshell.Wayland
 import qs
 import qs.services
 import qs.modules.common
@@ -10,16 +9,35 @@ import qs.modules.common.functions
 import qs.modules.common.widgets
 import qs.modules.common.widgets.widgetCanvas
 import qs.modules.ii.background.widgets
+import "."
 
 AbstractBackgroundWidget {
     id: root
     configEntryName: "ducky"
     hoverEnabled: true
 
+    property alias petCatalog: petCatalog
     property string sizeMode: (root.configEntry && root.configEntry.sizeMode) ? root.configEntry.sizeMode : "2x2"
+    readonly property bool showThoughtCloud: root.configEntry ? (root.configEntry.showThoughtCloud ?? true) : true
+    readonly property real imageScale: root.configEntry ? (root.configEntry.imageScale ?? 1.0) : 1.0
+    readonly property int basePetSize: sizeMode === "1x4" ? 95 : 175
+    readonly property real scaledPetSize: Math.round(basePetSize * imageScale)
+    readonly property real gifRatio: (duckyImage.implicitWidth > 0 && duckyImage.implicitHeight > 0)
+        ? (duckyImage.implicitWidth / duckyImage.implicitHeight)
+        : 1.0
+    readonly property int petWidth: gifRatio >= 1.0
+        ? Math.round(scaledPetSize)
+        : Math.max(48, Math.round(scaledPetSize * gifRatio))
+    readonly property int petHeight: gifRatio >= 1.0
+        ? Math.max(48, Math.round(scaledPetSize / gifRatio))
+        : Math.round(scaledPetSize)
+    readonly property var currentPet: petCatalog.allPets
+        ? petCatalog.resolvePet(root.configEntry ? (root.configEntry.pet ?? "psyduck") : "psyduck")
+        : petCatalog.builtInPets[0]
 
-    implicitWidth: sizeMode === "1x4" ? 380 : 260
-    implicitHeight: sizeMode === "1x4" ? 130 : 255
+    edgeOverflow: Math.round(Math.min(petWidth, petHeight) * 0.35)
+    implicitWidth: sizeMode === "1x4" ? (showThoughtCloud ? Math.max(380, petWidth + 270) : petWidth) : (showThoughtCloud ? Math.max(260, petWidth) : petWidth)
+    implicitHeight: sizeMode === "1x4" ? (showThoughtCloud ? Math.max(130, petHeight + 20) : petHeight) : (showThoughtCloud ? 80 + petHeight : petHeight)
 
     Behavior on implicitWidth {
         NumberAnimation { duration: 250; easing.type: Easing.InOutQuad }
@@ -29,10 +47,19 @@ AbstractBackgroundWidget {
     }
 
     property int petCount: 0
+    property bool wasDragged: false
+    property real pressSceneX: 0
+    property real pressSceneY: 0
 
     readonly property string speechText: {
+        const customText = root.configEntry ? String(root.configEntry.thoughtText ?? "").trim() : "";
+        const template = customText !== "" ? customText : root.currentPet.defaultThought;
         const level = Math.round(ResourceUsage.memoryUsedPercentage * 100);
-        return Translation.tr("Headache level: %1% 🧠").arg(level);
+        return petCatalog.formatThought(template, level);
+    }
+
+    PetCatalog {
+        id: petCatalog
     }
 
     Component.onCompleted: {
@@ -42,6 +69,31 @@ AbstractBackgroundWidget {
         }
     }
     Component.onDestruction: ResourceUsage.subscribers--
+
+    onPressed: (mouse) => {
+        root.wasDragged = false;
+        const pt = root.mapToItem(null, mouse.x, mouse.y);
+        root.pressSceneX = pt.x;
+        root.pressSceneY = pt.y;
+    }
+
+    Connections {
+        target: root
+        function onDraggingChanged() {
+            if (root.dragging) root.wasDragged = true;
+        }
+    }
+
+    onClicked: (mouse) => {
+        if (mouse.button !== Qt.LeftButton || root.wasDragged || root.dragging) return;
+        const pt = root.mapToItem(null, mouse.x, mouse.y);
+        if (Math.hypot(pt.x - root.pressSceneX, pt.y - root.pressSceneY) >= 6) return;
+        const inPet = mouse.x >= duckyArea.x && mouse.x <= duckyArea.x + duckyArea.width
+            && mouse.y >= duckyArea.y && mouse.y <= duckyArea.y + duckyArea.height;
+        if (inPet || !root.showThoughtCloud) {
+            root.triggerPet();
+        }
+    }
 
     function triggerPet() {
         petCount++;
@@ -62,7 +114,9 @@ AbstractBackgroundWidget {
     }
 
     function spawnHeartParticle() {
-        const emojis = ["💖", "✨", "⭐", "🐤", "💛", "🧠"];
+        const emojis = (root.currentPet && root.currentPet.particles && root.currentPet.particles.length > 0)
+            ? root.currentPet.particles
+            : ["💖", "✨", "⭐", "🐾", "💫"];
         const emoji = emojis[Math.floor(Math.random() * emojis.length)];
         const rx = (Math.random() - 0.5) * 60;
         particleModel.append({
@@ -89,44 +143,13 @@ AbstractBackgroundWidget {
         id: particleModel
     }
 
-    PanelWindow {
-        id: flashWindow
-        visible: flashOverlayTimer.running
-        color: "#e6000000"
-        WlrLayershell.layer: WlrLayer.Overlay
-        anchors {
-            top: true
-            bottom: true
-            left: true
-            right: true
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            onClicked: flashOverlayTimer.stop()
-        }
-
-        Item {
-            anchors.centerIn: parent
-
-            ColumnLayout {
-                anchors.centerIn: parent
-                spacing: 20
-
-                StyledText {
-                    text: Translation.tr("u are the duck")
-                    font.pixelSize: 68
-                    font.weight: Font.Black
-                    color: Appearance.colors.colPrimary
-                    horizontalAlignment: Text.AlignHCenter
-                }
-
-                StyledText {
-                    text: "~ :)"
-                    font.pixelSize: 44
-                    horizontalAlignment: Text.AlignHCenter
-                }
-            }
+    Loader {
+        active: flashOverlayTimer.running
+        source: active ? Qt.resolvedUrl("PetMilestoneOverlay.qml") : ""
+        onLoaded: {
+            if (!item) return;
+            item.milestoneText = Qt.binding(() => root.currentPet ? root.currentPet.milestoneText : Translation.tr("100 pets!"));
+            item.dismissed.connect(() => flashOverlayTimer.stop());
         }
     }
 
@@ -298,6 +321,8 @@ AbstractBackgroundWidget {
 
                 StyledText {
                     text: tc.text
+                    Layout.maximumWidth: tc.showPetCount ? 156 : 186
+                    elide: Text.ElideRight
                     font.pixelSize: Appearance.font.pixelSize.small
                     font.weight: Font.DemiBold
                     color: tc.textColor
@@ -352,8 +377,8 @@ AbstractBackgroundWidget {
                     required property string emojiText
                     required property real startX
 
-                    x: (root.sizeMode === "1x4" ? 60 : parent.width / 2) + startX
-                    y: root.sizeMode === "1x4" ? parent.height / 2 : 140
+                    x: (root.sizeMode === "1x4" ? (root.showThoughtCloud ? 60 : parent.width / 2) : parent.width / 2) + startX
+                    y: root.sizeMode === "1x4" ? parent.height / 2 : (root.showThoughtCloud ? 140 : parent.height / 2)
 
                     StyledText {
                         text: emojiText
@@ -366,8 +391,8 @@ AbstractBackgroundWidget {
                         NumberAnimation {
                             target: pItem
                             property: "y"
-                            from: root.sizeMode === "1x4" ? parent.height / 2 : 140
-                            to: (root.sizeMode === "1x4" ? parent.height / 2 : 140) - 80
+                            from: root.sizeMode === "1x4" ? parent.height / 2 : (root.showThoughtCloud ? 140 : parent.height / 2)
+                            to: (root.sizeMode === "1x4" ? parent.height / 2 : (root.showThoughtCloud ? 140 : parent.height / 2)) - 80
                             duration: 800
                             easing.type: Easing.OutQuad
                         }
@@ -391,6 +416,7 @@ AbstractBackgroundWidget {
 
         ThoughtCloud {
             id: thoughtCloud
+            visible: root.showThoughtCloud
             trailingDirection: root.sizeMode === "1x4" ? "left" : "down"
             width: 260
             height: root.sizeMode === "1x4" ? 75 : 100
@@ -403,26 +429,21 @@ AbstractBackgroundWidget {
 
         Item {
             id: duckyArea
-            width: root.sizeMode === "1x4" ? 95 : 175
-            height: root.sizeMode === "1x4" ? 95 : 175
-            x: root.sizeMode === "1x4" ? 12 : (card.width - width) / 2
-            y: (root.sizeMode === "1x4" ? (card.height - height) / 2 : 80) + idleBobbing.bobY
+            width: root.petWidth
+            height: root.petHeight
+            x: root.sizeMode === "1x4" ? (root.showThoughtCloud ? 12 : 0) : (card.width - width) / 2
+            y: (root.sizeMode === "1x4" ? (card.height - height) / 2 : (root.showThoughtCloud ? 80 : 0)) + idleBobbing.bobY
 
             Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.InOutQuad } }
             Behavior on height { NumberAnimation { duration: 250; easing.type: Easing.InOutQuad } }
             Behavior on x { NumberAnimation { duration: 250; easing.type: Easing.InOutQuad } }
             Behavior on y { NumberAnimation { duration: 250; easing.type: Easing.InOutQuad } }
 
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.triggerPet()
-            }
-
             AnimatedImage {
                 id: duckyImage
                 anchors.fill: parent
-                source: "assets/psyduck.gif"
+                source: root.currentPet ? root.currentPet.source : ""
+                cache: !(root.currentPet && root.currentPet.isCustom)
                 playing: true
                 fillMode: Image.PreserveAspectFit
                 smooth: true

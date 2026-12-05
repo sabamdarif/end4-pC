@@ -86,10 +86,10 @@ Singleton {
                 (root / "LockSurface.qml").write_text("import qs.modules.ii.lock\n" + source)
                 paths = ["LockSurface.qml" if path == lock_surface else path for path in paths]
             loaders = "\n".join('Loader { id: loader' + str(index) + '; '
-                + ('width: item ? item.implicitWidth : 0; height: item ? item.implicitHeight : 0;' if path.endswith("ScreenTimeWidget.qml") else 'anchors.fill: parent;')
+                + ('width: item ? item.implicitWidth : 0; height: item ? item.implicitHeight : 0;' if path.endswith(("ScreenTimeWidget.qml", "DesktopPets.qml")) else 'anchors.fill: parent;')
                 + ' Component.onCompleted: setSource("' + path + '", '
                 + ('{screenWidth: 1920, screenHeight: 1080, scaledScreenWidth: 1920, scaledScreenHeight: 1080, wallpaperScale: 1, x: 0, y: 0}'
-                   if path.endswith(("ScreenTimeWidget.qml", "ClockWidget.qml", "CustomTextWidget.qml")) else '{context: fixtureContext}'
+                   if path.endswith(("ScreenTimeWidget.qml", "ClockWidget.qml", "CustomTextWidget.qml", "DesktopPets.qml")) else '{context: fixtureContext}'
                    if path.endswith("LockSurface.qml") else '{partition: {device: "/dev/ui-test", label: "USMAN", size: 42948624384, filesystem: "exfat", mountPoint: "", total: null}}'
                    if path.endswith("DrivePartitionRow.qml") else '{}')
                 + '); onLoaded: { console.log("LOADED", source); '
@@ -103,6 +103,7 @@ import qs.modules.ii.sidebarRight.drives
 import qs.modules.ii.sidebarRight.screentime
 import qs.modules.ii.background.widgets
 import qs.modules.ii.background.widgets.clock
+import qs.modules.ii.background.widgets.ducky
 import qs.modules.ii.bar
 import qs.modules.ii.lock
 import qs.modules.common.panels.lock
@@ -837,3 +838,170 @@ animations { slowdown 0.75; }''')
             }
         }
 ''')
+
+    def test_desktop_pet_presets_custom_gifs_and_thought_cloud(self):
+        self.load_components(["modules/ii/background/widgets/ducky/DesktopPets.qml"], '''
+        function check(condition, message) { if (!condition) console.error("ASSERTION_FAILED", message); }
+        function descendants(node, found, visited) {
+            if (!node || typeof node !== "object" || visited.has(node)) return;
+            visited.add(node);
+            found.push(node);
+            if (node.children && node.children.length !== undefined) {
+                for (let i = 0; i < node.children.length; i++) fixtureWindow.descendants(node.children[i], found, visited);
+            }
+            if (node.data && node.data.length !== undefined) {
+                for (let i = 0; i < node.data.length; i++) fixtureWindow.descendants(node.data[i], found, visited);
+            }
+        }
+        property real initialHeight: 0
+        TestCase { id: ev; when: false }
+        Timer {
+            interval: 300; running: true
+            onTriggered: {
+                const widget = loader0.item;
+                const catalog = widget.petCatalog;
+                const entry = Config.options.background.widgets.ducky;
+                fixtureWindow.check(catalog.builtInPets.length >= 3, "curated built-in pets are registered");
+                fixtureWindow.check(catalog.builtInPets.some(p => p.id === "bongo-cat"), "Bongo Cat preset is present");
+                fixtureWindow.check(catalog.builtInPets.some(p => p.id === "anime-girl"), "Anime Girl preset is present");
+                fixtureWindow.check(widget.currentPet.id === "psyduck", "widget defaults to Psyduck");
+
+                entry.pet = "bongo-cat";
+                fixtureWindow.check(widget.currentPet.id === "bongo-cat", "switching preset updates currentPet");
+                fixtureWindow.check(widget.speechText.includes("Tap"), "Bongo Cat uses its preset thought text");
+
+                entry.pet = "custom:missing-pet.gif";
+                fixtureWindow.check(widget.currentPet.id === "psyduck", "missing custom GIF falls back to Psyduck");
+
+                entry.thoughtText = "Mem %ram%%";
+                fixtureWindow.check(/^Mem \\d+%$/.test(widget.speechText), "custom thought text formats %ram%");
+
+                const nodes = [];
+                fixtureWindow.descendants(widget, nodes, new Set());
+                const animImg = nodes.find(n => n && typeof n.playing === "boolean" && "currentFrame" in n);
+                fixtureWindow.check(!!animImg && String(animImg.source).endsWith("psyduck.gif"), "AnimatedImage renders the active GIF");
+
+                // Clicking the GIF triggers petCount; dragging the GIF moves the widget without petting.
+                const gifCenterX = widget.width / 2;
+                const gifCenterY = widget.height - 60;
+                const petsBeforeClick = widget.petCount;
+                ev.mouseClick(widget, gifCenterX, gifCenterY);
+                fixtureWindow.check(widget.petCount === petsBeforeClick + 1, "clicking the GIF triggers petCount");
+
+                const startX = widget.x;
+                const startY = widget.y;
+                const petsBeforeDrag = widget.petCount;
+                ev.mousePress(widget, gifCenterX, gifCenterY);
+                ev.mouseMove(widget, gifCenterX + 48, gifCenterY + 36);
+                ev.mouseMove(widget, gifCenterX + 84, gifCenterY + 60);
+                ev.mouseRelease(widget, gifCenterX + 84, gifCenterY + 60);
+                fixtureWindow.check(widget.x > startX && widget.y > startY, "holding and dragging the GIF moves the widget");
+                fixtureWindow.check(widget.petCount === petsBeforeDrag, "dragging the GIF does not trigger petCount");
+
+                fixtureWindow.initialHeight = widget.implicitHeight;
+                entry.showThoughtCloud = false;
+
+                const sampleAsset = "file://" + catalog.assetsDir + "/bongo-cat.gif";
+                catalog.importCustomGif(sampleAsset);
+            }
+        }
+        Timer {
+            interval: 800; running: true
+            onTriggered: {
+                const widget = loader0.item;
+                const catalog = widget.petCatalog;
+                const entry = Config.options.background.widgets.ducky;
+                fixtureWindow.check(widget.implicitHeight < fixtureWindow.initialHeight, "hiding thought cloud shrinks 2x2 widget height");
+                fixtureWindow.check(widget.edgeOverflow > 0, "DesktopPets permits corner tucking past transparent GIF margins");
+                const cornerX = widget.scaledScreenWidth - widget.width + 20;
+                const cornerY = widget.scaledScreenHeight - widget.height + 20;
+                entry.x = cornerX;
+                entry.y = cornerY;
+                fixtureWindow.check(widget.targetX === cornerX && widget.targetY === cornerY, "corner placement does not bounce back inside transparent margin");
+                fixtureWindow.check(catalog.customPets.length === 1, "imported custom GIF appears in customPets");
+                fixtureWindow.check(entry.pet === "custom:bongo-cat.gif", "imported custom GIF becomes active");
+                fixtureWindow.check(widget.currentPet.isCustom === true, "widget switches to imported custom GIF");
+
+                catalog.removeCustomGif("custom:bongo-cat.gif");
+            }
+        }
+        Timer {
+            interval: 1100; running: true
+            onTriggered: {
+                const catalog = loader0.item.petCatalog;
+                fixtureWindow.check(catalog.customPets.length === 0, "removed custom GIF disappears from customPets");
+                fixtureWindow.check(Config.options.background.widgets.ducky.pet === "psyduck", "removing active custom GIF resets to Psyduck");
+            }
+        }
+''', shell_config={"background": {"widgets": {"ducky": {"enable": True, "x": 48, "y": 44}}}})
+
+    def test_desktop_pet_settings_previews_and_controls(self):
+        self.load_components(["modules/ii/settings/pages/desktop/WidgetsConfig.qml"], '''
+        function check(condition, message) { if (!condition) console.error("ASSERTION_FAILED", message); }
+        function descendants(node, found, visited) {
+            if (!node || typeof node !== "object" || visited.has(node)) return;
+            visited.add(node);
+            found.push(node);
+            if (node.children && node.children.length !== undefined) {
+                for (let i = 0; i < node.children.length; i++) fixtureWindow.descendants(node.children[i], found, visited);
+            }
+            if (node.data && node.data.length !== undefined) {
+                for (let i = 0; i < node.data.length; i++) fixtureWindow.descendants(node.data[i], found, visited);
+            }
+        }
+        Timer {
+            interval: 700; running: true
+            onTriggered: {
+                const entry = Config.options.background.widgets.ducky;
+                entry.enable = true;
+                const nodes = [];
+                fixtureWindow.descendants(loader0.item, nodes, new Set());
+
+                const petSection = nodes.find(n => n && n.title === "Desktop Pet");
+                fixtureWindow.check(!!petSection && petSection.visible, "Desktop Pet settings section becomes visible when enabled");
+
+                const catalog = nodes.find(n => n && "builtInPets" in n && "pickerScriptPath" in n);
+                fixtureWindow.check(!!catalog && catalog.pickerScriptPath.endsWith("scripts/pets/pick-gif.py"), "PetCatalog configures system file picker helper");
+
+                const addBtn = nodes.find(n => n && n.mainText === "Add GIF");
+                fixtureWindow.check(!!addBtn, "Add GIF button is present in settings");
+
+                const previews = nodes.filter(n => n && typeof n.playing === "boolean" && "currentFrame" in n);
+                fixtureWindow.check(previews.length >= catalog.builtInPets.length, "live AnimatedImage preview exists for each animation");
+
+                const animeCard = nodes.find(n => n && n.modelData && n.modelData.id === "anime-girl" && n.children && n.children.length > 0);
+                const animeBtn = animeCard ? animeCard.children[0] : null;
+                fixtureWindow.check(!!animeBtn, "Anime Girl preview card button exists");
+                animeBtn.clicked();
+                fixtureWindow.check(entry.pet === "anime-girl", "clicking a preview card selects that animation");
+
+                const layoutArray = nodes.find(n => n && "options" in n && n.options.some(o => o.value === "1x4"));
+                fixtureWindow.check(!!layoutArray, "layout mode selector is present");
+                layoutArray.selected("1x4");
+                fixtureWindow.check(entry.sizeMode === "1x4", "selecting Wide updates sizeMode");
+
+                const cloudSwitch = nodes.find(n => n && "checkable" in n && n.text === "Show thought cloud");
+                const thoughtInput = nodes.find(n => n && "textArea" in n && n.text === "Thought cloud text");
+                fixtureWindow.check(!!cloudSwitch && !!thoughtInput && thoughtInput.visible, "thought cloud controls are visible initially");
+                cloudSwitch.click();
+                fixtureWindow.check(!entry.showThoughtCloud && !thoughtInput.visible, "turning off thought cloud hides the text input");
+            }
+        }
+''')
+
+    def test_desktop_pet_system_file_picker_script(self):
+        import importlib.util
+        from unittest import mock
+
+        spec = importlib.util.spec_from_file_location("pick_gif", REPOSITORY / "scripts/pets/pick-gif.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        with mock.patch.object(module, "pick_via_portal", return_value=(True, "/home/test/pet.gif")):
+            self.assertEqual(module.main(), 0)
+
+        with mock.patch.object(module, "pick_via_portal", return_value=(True, "")):
+            self.assertEqual(module.main(), 1)
+
+        with mock.patch.object(module, "pick_via_portal", return_value=(False, "")):
+            self.assertEqual(module.main(), 2)
