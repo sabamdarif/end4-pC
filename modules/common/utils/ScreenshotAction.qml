@@ -20,7 +20,8 @@ Singleton {
     }
 
     property string imageSearchEngineBaseUrl: Config.options.search.imageSearch.imageSearchEngineBaseUrl
-    property string fileUploadApiEndpoint: "https://uguu.se/upload"
+    property string fileUploadApiEndpoint: "https://uguu.se/upload" // dead (NXDOMAIN); only non-Lens engines still use it
+    readonly property string lensSearchScriptPath: FileUtils.trimFileProtocol(`${Directories.scriptPath}/images/lens-search.sh`)
 
     function getCommand(x, y, width, height, screenshotPath, action, saveDir = "") {
         // Set command for action
@@ -62,6 +63,13 @@ Singleton {
                 }
                 return ["bash", "-c", `mkdir -p '${StringUtils.shellSingleQuoteEscape(saveDir)}' && savePath='${StringUtils.shellSingleQuoteEscape(saveDir)}/screenshot-'$(date '+%Y-%m-%d_%H.%M.%S').png && ${cropInPlace} && ${annotationCommand} && cp '${escapedScreenshotPath}' "$savePath" && wl-copy < "$savePath" && ${notifySaved} && ${cleanup}`]
             case ScreenshotAction.Action.Search:
+                if (root.imageSearchEngineBaseUrl.includes("lens.google.com")) {
+                    // uguu.se is gone, so let the browser post the crop to Google Lens directly.
+                    const lensScript = StringUtils.shellSingleQuoteEscape(root.lensSearchScriptPath)
+                    return ["bash", "-c", `${cropInPlace} && bash '${lensScript}' '${StringUtils.shellSingleQuoteEscape(screenshotPath)}' `
+                        + `|| notify-send -a 'Google Lens' 'Image search failed' 'Could not prepare the screenshot for Google Lens'; `
+                        + `${cleanup}`]
+                }
                 return ["bash", "-c", `${cropInPlace} && xdg-open "${root.imageSearchEngineBaseUrl}$(${uploadAndGetUrl(screenshotPath)})" && ${cleanup}`]
                 break;
             default:

@@ -1514,11 +1514,12 @@ Singleton {
         }
     }
 
+    readonly property string lensSearchScriptPath: FileUtils.trimFileProtocol(`${Directories.scriptPath}/images/lens-search.sh`)
+
     function lensSearch(path) {
         if (!path) return
         root.upsertActivity("lens", "Google Lens", Translation.tr("Uploading image…"), "image_search", -1, "running")
-        lensProc.command = ["bash", "-c",
-            `url=$(curl -sF "files[]=@${StringUtils.shellSingleQuoteEscape(path)}" https://uguu.se/upload | jq -r '.files[0].url') && [ -n "$url" ] && [ "$url" != null ] && xdg-open "https://lens.google.com/uploadbyurl?url=$url"`]
+        lensProc.command = ["bash", root.lensSearchScriptPath, path]
         lensProc.running = true
     }
 
