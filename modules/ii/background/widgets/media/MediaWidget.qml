@@ -39,8 +39,6 @@ AbstractBackgroundWidget {
     property real buttonSize: 34
     property real buttonIconSize: 18
 
-    property bool showLyrics: false
-
     readonly property string displayedArtFilePath: coverArt.source
 
     implicitHeight: card.implicitHeight
@@ -64,23 +62,14 @@ AbstractBackgroundWidget {
             tint: parent?.color ?? 'transparent'
         }
         implicitWidth: root.widgetWidth
-        implicitHeight: root.widgetHeight + (root.showLyrics ? 264 : 0)
+        implicitHeight: root.widgetHeight
         radius: Appearance.rounding?.verylarge ?? 30
         color: Appearance.colors.colPrimaryContainer
         clip: true
 
-        Behavior on implicitHeight {
-            NumberAnimation { duration: 300; easing.type: Easing.OutCubic }
-        }
-
-        Column {
+        // Main Row
+        Item {
             anchors.fill: parent
-            spacing: 0
-
-            // Main Row
-            Item {
-                width: parent.width
-                height: root.widgetHeight
 
                 Rectangle {
                     id: artRect
@@ -178,24 +167,25 @@ AbstractBackgroundWidget {
                             spacing: 2
                     
                             RippleButton {
+                                readonly property bool canGoPrevious: root.currentPlayer?.canGoPrevious ?? false
                                 implicitWidth: root.buttonSize
                                 implicitHeight: root.buttonSize
                                 buttonRadius: Appearance.rounding?.full ?? 999
-                                colBackground: root.showLyrics
-                                    ? Appearance.colors.colPrimary
-                                    : "transparent"
+                                enabled: canGoPrevious
+                                pointingHandCursor: canGoPrevious
+                                colBackground: "transparent"
                                 colBackgroundHover: Appearance.colors.colPrimaryContainerHover
                                 colRipple: Appearance.colors.colPrimaryContainerActive
-                                downAction: () => { root.showLyrics = !root.showLyrics }
+                                downAction: () => {
+                                    if (canGoPrevious) root.currentPlayer?.previous()
+                                }
 
                                 MaterialSymbol {
                                     anchors.centerIn: parent
-                                    text: "lyrics"
+                                    text: "skip_previous"
                                     iconSize: root.buttonIconSize
-                                    fill: root.showLyrics ? 1 : 0
-                                    color: root.showLyrics
-                                        ? Appearance.colors.colOnPrimary
-                                        : Appearance.colors.colOnPrimaryContainer
+                                    fill: 1
+                                    color: Appearance.colors.colOnPrimaryContainer
                                 }
                             }
 
@@ -235,46 +225,6 @@ AbstractBackgroundWidget {
                         }
                     }
                 }
-            }
-
-            // Divisor
-            Item {
-                width: parent.width
-                height: root.showLyrics ? 2 : 0
-                visible: root.showLyrics
-
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: parent.width - 48
-                    height: 1
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: "transparent" }
-                        GradientStop { position: 0.2; color: Appearance.colors.colOnPrimaryContainer }
-                        GradientStop { position: 0.8; color: Appearance.colors.colOnPrimaryContainer }
-                        GradientStop { position: 1.0; color: "transparent" }
-                    }
-                    opacity: 0.15
-                }
-            }
-
-            Item {
-                width: parent.width
-                height: root.showLyrics ? 250 : 0
-                visible: root.showLyrics
-
-                Lyrics {
-                    anchors.fill: parent
-                    anchors.leftMargin: 16
-                    anchors.rightMargin: 16
-                    textAlignment: Text.AlignHCenter
-                    textColor: Appearance.colors.colOnPrimaryContainer
-                    activeColor: Appearance.colors.colPrimary
-                    dimColor: Appearance.colors.colSubtext
-                    indicatorColor: Appearance.colors.colPrimary
-                    indicatorShapeColor: Appearance.colors.colOnPrimary
-                }
-            }
         }
     }
 }
