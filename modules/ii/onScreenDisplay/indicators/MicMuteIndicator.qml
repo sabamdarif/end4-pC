@@ -4,7 +4,7 @@ import qs.modules.ii.onScreenDisplay
 
 OsdStatusIndicator {
     id: root
-    active: !(Audio.source?.audio?.muted ?? false)
+    active: !Audio.micMuted
     icon: active ? "mic" : "mic_off"
     title: Translation.tr("Microphone")
     activeText: Translation.tr("ON")

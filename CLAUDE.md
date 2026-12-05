@@ -74,6 +74,15 @@ Bash and the usual core utilities. Set `TMPDIR` to a writable scratch directory 
 The shortcuts page loading check uses an isolated config on a running Wayland compositor
 and skips when no compositor is available.
 
+The Flatpak page-control test opens a visible window and is skipped by default. Run it
+only when explicitly requested:
+
+```bash
+QS_RUN_VISIBLE_TESTS=1 python3 -m unittest discover -s tests -p test_flatpak_permissions.py -v
+```
+
+Its background permission and private D-Bus tests still run normally without this flag.
+
 For the Quickshell check, a timeout is expected if the shell remains running. Confirm the log reaches `Configuration Loaded` and inspect new QML errors. Existing environment warnings, such as a missing compositor connection or another notification server, may be unrelated.
 
 Manually exercise affected UI. Test scripts and command integrations independently with non-destructive data. Never claim a check that was not run.
@@ -248,8 +257,9 @@ reuses it for the launcher's `settings:` search, so neither keeps its own page l
   selector closes, permission-store activation has a short bound and caches failures,
   and a stalled worker is timed out instead of leaving controls disabled.
 - The Flatpak tests use a temporary offline app and private D-Bus permission store.
-  The complete page-control test requires a running Wayland compositor; never test writes
-  against a user's installed apps or their live portal permission store.
+  The complete page-control test requires `QS_RUN_VISIBLE_TESTS=1` and a running Wayland
+  compositor; never test writes against a user's installed apps or their live portal
+  permission store.
 
 ### Wallpaper colors
 

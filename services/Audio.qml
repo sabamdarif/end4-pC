@@ -45,17 +45,28 @@ Singleton {
     readonly property list<var> inputAppNodes: root.appNodes(false)
     readonly property list<var> outputDevices: root.devices(true)
     readonly property list<var> inputDevices: root.devices(false)
+    // Device sources only; a sink's monitor source is not a microphone.
+    readonly property list<var> microphoneDevices: root.inputDevices.filter(node => !(node.name ?? "").endsWith(".monitor"))
+    readonly property bool micUnmuted: root.microphoneDevices.some(node => node.ready && node.audio && !node.audio.muted)
+    readonly property bool micMuted: root.microphoneDevices.length > 0 && !root.micUnmuted
 
     // Signals
     signal sinkProtectionTriggered(string reason);
 
     // Controls
     function toggleMute() {
-        Audio.sink.audio.muted = !Audio.sink.audio.muted
+        if (root.sink?.ready && root.sink?.audio)
+            root.sink.audio.muted = !root.sink.audio.muted
     }
 
     function toggleMicMute() {
-        Audio.source.audio.muted = !Audio.source.audio.muted
+        const mics = root.microphoneDevices.filter(node => node.ready && node.audio);
+        if (mics.length === 0) return;
+        // Mute every microphone when any is live, otherwise unmute them all.
+        const mute = mics.some(node => !node.audio.muted);
+        for (const node of mics) {
+            node.audio.muted = mute;
+        }
     }
 
     function incrementVolume() {
@@ -80,7 +91,7 @@ Singleton {
 
     // Internals
     PwObjectTracker {
-        objects: [sink, source]
+        objects: Array.from(new Set([root.sink, root.source, ...root.microphoneDevices].filter(Boolean)))
     }
 
     Connections { // Protection against sudden volume changes

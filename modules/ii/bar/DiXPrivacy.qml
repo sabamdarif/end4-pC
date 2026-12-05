@@ -26,7 +26,7 @@ ColumnLayout {
     }
 
     readonly property var mic: Audio.source
-    readonly property bool micMuted: xp.mic?.audio?.muted ?? false
+    readonly property bool micMuted: Audio.micMuted
     readonly property real micVolume: xp.mic?.audio?.volume ?? 0
 
     readonly property var resources: [

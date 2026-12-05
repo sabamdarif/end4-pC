@@ -54,7 +54,7 @@ Item {
             }
         }
         Revealer {
-            reveal: (Audio.source?.audio?.muted ?? false) && root.hasToggle("mic")
+            reveal: Audio.micMuted && root.hasToggle("mic")
             MaterialSymbol {
                 text: "mic_off"
                 iconSize: Appearance.font.pixelSize.larger

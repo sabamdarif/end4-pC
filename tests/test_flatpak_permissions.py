@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from ui_test_utils import REPOSITORY
 
@@ -385,11 +386,35 @@ class FlatpakIntegrationTests(unittest.TestCase):
     def test_every_portal_on_real_private_dbus_and_reset_undo(self):
         self.run_private("dbus-check", "FLATPAK_DBUS_TEST_DONE")
 
-    @unittest.skipUnless(shutil.which("qs") and os.environ.get("WAYLAND_DISPLAY")
-                         and (Path(os.environ.get("XDG_RUNTIME_DIR", "")) / os.environ["WAYLAND_DISPLAY"]).is_socket(),
-                         "Quickshell and a running Wayland compositor are required")
     def test_every_page_control_through_real_helper_flatpak_and_dbus(self):
+        if os.environ.get("QS_RUN_VISIBLE_TESTS") != "1":
+            self.skipTest("Visible UI test is opt-in; set QS_RUN_VISIBLE_TESTS=1")
+        if not (shutil.which("qs") and os.environ.get("WAYLAND_DISPLAY")
+                and (Path(os.environ.get("XDG_RUNTIME_DIR", "")) / os.environ["WAYLAND_DISPLAY"]).is_socket()):
+            self.skipTest("Quickshell and a running Wayland compositor are required")
         self.run_private("page-check", "FLATPAK_PAGE_TEST_DONE")
+
+
+class FlatpakPageOptInTests(unittest.TestCase):
+    def test_visible_page_does_not_launch_without_explicit_opt_in(self):
+        case = FlatpakIntegrationTests("test_every_page_control_through_real_helper_flatpak_and_dbus")
+        with patch.dict(os.environ, {}, clear=True), patch.object(case, "run_private") as run:
+            for value in (None, "", "0", "true"):
+                with self.subTest(value=value):
+                    if value is not None:
+                        os.environ["QS_RUN_VISIBLE_TESTS"] = value
+                    with self.assertRaisesRegex(unittest.SkipTest, "QS_RUN_VISIBLE_TESTS=1"):
+                        case.test_every_page_control_through_real_helper_flatpak_and_dbus()
+            run.assert_not_called()
+
+    def test_visible_page_runs_when_explicitly_enabled(self):
+        case = FlatpakIntegrationTests("test_every_page_control_through_real_helper_flatpak_and_dbus")
+        with patch.dict(os.environ, {"QS_RUN_VISIBLE_TESTS": "1", "WAYLAND_DISPLAY": "fixture"}), \
+                patch.object(shutil, "which", return_value="qs"), \
+                patch.object(Path, "is_socket", return_value=True), \
+                patch.object(case, "run_private") as run:
+            case.test_every_page_control_through_real_helper_flatpak_and_dbus()
+            run.assert_called_once_with("page-check", "FLATPAK_PAGE_TEST_DONE")
 
 
 def private_check(mode):
