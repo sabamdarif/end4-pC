@@ -138,7 +138,7 @@ RowLayout {
         Layout.fillWidth: true
         implicitHeight: 40
         radius: 12
-        color: cardMouse.containsMouse && card.onTap ? Appearance.colors.colLayer2 : Appearance.colors.colLayer1
+        color: Appearance.colors.colLayer1
         Behavior on color { ColorAnimation { duration: IslandMotion.micro } }
 
         RowLayout {
@@ -310,7 +310,7 @@ RowLayout {
             Layout.topMargin: 4
             implicitHeight: 40
             radius: stopMouse.containsMouse ? 12 : 20
-            color: stopMouse.containsMouse ? Qt.darker(Appearance.colors.colError, 1.08) : Appearance.colors.colError
+            color: Appearance.colors.colError
             DiCascade { target: stopButton; index: 4; pressed: stopMouse.pressed }
             Behavior on radius { NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
             Behavior on color { ColorAnimation { duration: IslandMotion.micro } }

@@ -516,7 +516,7 @@ Item {
                         implicitWidth: 38
                         implicitHeight: 38
                         buttonRadius: 19
-                        colBackground: lensBtn.hovered ? Appearance.colors.colLayer1Hover : "transparent"
+                        colBackground: "transparent"
                         colBackgroundHover: Appearance.colors.colLayer1Hover
                         colRipple: Appearance.colors.colPrimaryContainer
 
@@ -544,7 +544,7 @@ Item {
                                 layer.samples: 4
 
                                 ShapePath {
-                                    fillColor: lensBtn.hovered ? Appearance.colors.colPrimaryHover : Appearance.colors.colPrimary
+                                    fillColor: Appearance.colors.colPrimary
                                     strokeColor: "transparent"
 
                                     Behavior on fillColor {
@@ -646,7 +646,7 @@ Item {
                                         width: Math.floor((contentColumn.width - 50) / 6)
                                         implicitHeight: 104
                                         buttonRadius: 16
-                                        colBackground: isSelected ? Appearance.colors.colPrimaryContainer : (appTile.hovered ? Appearance.colors.colLayer1Hover : "transparent")
+                                        colBackground: isSelected ? Appearance.colors.colPrimaryContainer : "transparent"
                                         colBackgroundHover: Appearance.colors.colPrimaryContainerHover
                                         colRipple: Appearance.colors.colPrimaryContainerActive
 
@@ -822,7 +822,7 @@ Item {
                                             width: fileColumn.width
                                             height: 58
                                             radius: 12
-                                            color: isSelected ? Appearance.colors.colPrimaryContainer : (fileHoverArea.containsMouse ? Appearance.colors.colLayer1Hover : "transparent")
+                                            color: isSelected ? Appearance.colors.colPrimaryContainer : "transparent"
 
                                             MouseArea {
                                                 id: fileHoverArea
@@ -948,7 +948,7 @@ Item {
                                             width: settingsColumn.width
                                             height: 52
                                             radius: 12
-                                            color: isSelected ? Appearance.colors.colPrimaryContainer : (setHover.containsMouse ? Appearance.colors.colLayer1Hover : "transparent")
+                                            color: isSelected ? Appearance.colors.colPrimaryContainer : "transparent"
 
                                             MouseArea {
                                                 id: setHover

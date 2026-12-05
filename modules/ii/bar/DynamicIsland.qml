@@ -1905,7 +1905,7 @@ Item {
         width: visible ? 24 : 0
         height: 24
         radius: 12
-        color: homeMouse.containsMouse ? Appearance.colors.colLayer2 : Appearance.colors.colLayer1
+        color: Appearance.colors.colLayer1
         opacity: root.overlayShown ? 0 : 1
 
         onVisibleChanged: if (visible) homeEntrance.restart()
@@ -2789,7 +2789,7 @@ Item {
         width: 24
         height: 24
         radius: 12
-        color: tabHover.hovered ? Appearance.colors.colLayer2 : root.capsuleColor
+        color: root.capsuleColor
         opacity: splitTab.wanted ? 1 : 0
         scale: splitTab.wanted ? (tabHover.hovered ? 1.1 : 1) : 0.3
         visible: opacity > 0.01

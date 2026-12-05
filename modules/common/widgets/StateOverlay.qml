@@ -14,7 +14,7 @@ Rectangle {
     FadeLoader {
         id: hoverLoader
         anchors.fill: parent
-        shown: root.hover
+        shown: false
         sourceComponent: StateLayer {
             state: StateLayer.State.Hover
             color: root.contentColor

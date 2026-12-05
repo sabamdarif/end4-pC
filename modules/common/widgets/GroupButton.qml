@@ -47,12 +47,8 @@ Button {
     property real leftRadius: root.down ? root.buttonRadiusPressed : root.buttonRadius
     property real rightRadius: root.down ? root.buttonRadiusPressed : root.buttonRadius
     property color color: root.enabled ? (root.toggled ? 
-        (root.down ? colBackgroundToggledActive : 
-            root.hovered ? colBackgroundToggledHover : 
-            colBackgroundToggled) :
-        (root.down ? colBackgroundActive : 
-            root.hovered ? colBackgroundHover : 
-            colBackground)) : colBackground
+        (root.down ? colBackgroundToggledActive : colBackgroundToggled) :
+        (root.down ? colBackgroundActive : colBackground)) : colBackground
 
     onDownChanged: {
         if (root.down) {

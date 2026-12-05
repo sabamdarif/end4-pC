@@ -56,9 +56,9 @@ TabButton {
             radius: Appearance.rounding.full
             color: toggled ? 
                 root.showToggledHighlight ?
-                    (root.down ? Appearance.colors.colSecondaryContainerActive : root.hovered ? Appearance.colors.colSecondaryContainerHover : Appearance.colors.colSecondaryContainer)
+                    (root.down ? Appearance.colors.colSecondaryContainerActive : Appearance.colors.colSecondaryContainer)
                     : ColorUtils.transparentize(Appearance.colors.colSecondaryContainer) :
-                (root.down ? Appearance.colors.colLayer1Active : root.hovered ? Appearance.colors.colLayer1Hover : ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1))
+                (root.down ? Appearance.colors.colLayer1Active : ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1))
 
             states: State {
                 name: "expanded"

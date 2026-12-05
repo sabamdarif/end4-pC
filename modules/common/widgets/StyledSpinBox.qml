@@ -52,7 +52,6 @@ SpinBox {
         bottomRightRadius: root.innerButtonRadius
 
         color: root.down.pressed ? Appearance.colors.colLayer2Active : 
-            root.down.hovered ? Appearance.colors.colLayer2Hover : 
             ColorUtils.transparentize(Appearance.colors.colLayer2)
         Behavior on color {
             animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
@@ -85,7 +84,6 @@ SpinBox {
         bottomLeftRadius: root.innerButtonRadius
 
         color: root.up.pressed ? Appearance.colors.colLayer2Active : 
-            root.up.hovered ? Appearance.colors.colLayer2Hover : 
             ColorUtils.transparentize(Appearance.colors.colLayer2)
         Behavior on color {
             animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)

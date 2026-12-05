@@ -17,7 +17,7 @@ RippleButton {
         Appearance.colors.colSecondaryContainer
     colBackgroundHover: Appearance.colors.colPrimary
     colRipple: Appearance.colors.colPrimaryActive
-    property color colText: (button.down || button.keyboardDown || button.focus || button.hovered) ?
+    property color colText: (button.down || button.keyboardDown || button.focus) ?
         Appearance.m3colors.m3onPrimary : Appearance.colors.colOnLayer0
 
     Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter

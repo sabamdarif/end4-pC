@@ -61,7 +61,7 @@ Item {
         implicitWidth: 40
         implicitHeight: 40
         radius: tbMouse.pressed ? 12 : 20
-        color: tbMouse.containsMouse ? xm.tone(xm.dark ? 0.32 : 0.80, 0.85) : xm.container
+        color: xm.container
         opacity: tb.enabledState ? 1 : 0.4
 
         Behavior on radius { NumberAnimation { duration: IslandMotion.short; easing.type: Easing.OutBack } }

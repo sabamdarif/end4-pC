@@ -323,7 +323,7 @@ ColumnLayout {
                             Rectangle {
                                 anchors.fill: parent
                                 radius: 9
-                                color: !seg.active && segMouse.containsMouse ? Appearance.colors.colLayer2 : "transparent"
+                                color: "transparent"
                                 Behavior on color {
                                     ColorAnimation { duration: IslandMotion.micro }
                                 }

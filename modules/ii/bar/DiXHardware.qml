@@ -121,8 +121,7 @@ ColumnLayout {
         implicitWidth: pillRow.implicitWidth + 24
         implicitHeight: 32
         radius: 16
-        color: pill.primary ? (pillMouse.containsMouse ? Qt.darker(xhw.accent, 1.1) : xhw.accent)
-            : (pillMouse.containsMouse ? Appearance.colors.colLayer2 : Appearance.colors.colLayer1)
+        color: pill.primary ? xhw.accent : Appearance.colors.colLayer1
         DiCascade { target: pill; index: pill.cascadeIndex; pressed: pillMouse.pressed }
 
         Behavior on color {
@@ -198,7 +197,7 @@ ColumnLayout {
                     Rectangle {
                         anchors.fill: parent
                         radius: height / 2
-                        color: segMouse.containsMouse && !seg.current ? Appearance.colors.colLayer2 : "transparent"
+                        color: "transparent"
                         Behavior on color {
                             ColorAnimation { duration: IslandMotion.micro }
                         }
@@ -1111,7 +1110,7 @@ ColumnLayout {
                         Layout.fillWidth: true
                         implicitHeight: 40
                         radius: 12
-                        color: tipMouse.containsMouse ? Appearance.colors.colLayer2 : Appearance.colors.colLayer1
+                        color: Appearance.colors.colLayer1
                         DiCascade { target: tip; index: 2 + tip.index; pressed: tipMouse.pressed }
 
                         Behavior on color {

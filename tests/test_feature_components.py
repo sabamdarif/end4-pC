@@ -97,6 +97,7 @@ Singleton {
             (root / "shell.qml").write_text('''import QtQuick
 import QtQuick.Controls
 import QtQuick.Window
+import QtTest
 import Quickshell
 import qs.modules.ii.sidebarRight.drives
 import qs.modules.ii.sidebarRight.screentime
@@ -128,15 +129,121 @@ ShellRoot {
             output = "\n".join(line for line in output.splitlines() if "@modules/common/widgets/GroupedList.qml" not in line)
             self.assertEqual(result.returncode, 0, output)
             self.assertEqual(output.count("qml: LOADED"), len(paths), output)
-            for error in ("ASSERTION_FAILED", "TypeError", "ReferenceError", "Cannot assign", "is not a type", "is unavailable"):
+            for error in ("ASSERTION_FAILED", "TypeError", "ReferenceError", "Cannot assign", "is not a type", "is unavailable", "FAIL!"):
                 self.assertNotIn(error, output)
             if niri_config:
                 self.assertFalse((config / "niri/qssettings/shell.kdl").exists(), output)
+            return output
 
     def test_wifi_sharing_components_load(self):
         self.load_components(["modules/ii/settings/pages/network/WifiQrDialog.qml",
                               "modules/ii/settings/pages/network/WifiConfig.qml",
-                              "modules/ii/settings/pages/network/WifiProfileEditor.qml"])
+                               "modules/ii/settings/pages/network/WifiProfileEditor.qml"])
+
+    def test_buttons_keep_hover_neutral_and_preserve_click_and_focus_feedback(self):
+        output = self.load_components([
+            "modules/common/widgets/RippleButton.qml",
+            "modules/common/widgets/GroupButton.qml",
+            "modules/common/widgets/ConfigSwitch.qml",
+            "modules/common/widgets/StyledSpinBox.qml",
+            "modules/common/widgets/StyledRadioButton.qml",
+            "modules/common/widgets/StyledComboBox.qml",
+            "modules/common/widgets/StyledComboBoxSearch.qml",
+        ], '''
+        function check(condition, message) {
+            if (!condition) console.error("ASSERTION_FAILED", message);
+        }
+        TestCase {
+            name: "ButtonFeedback"
+            when: fixtureWindow.visible
+            function exerciseFeedback() {
+                wait(50);
+                const loaders = [loader0, loader1, loader2, loader3, loader4, loader5, loader6];
+                for (const loader of loaders) {
+                    fixtureWindow.check(loader.status === Loader.Ready, "control loaded");
+                    loader.visible = false;
+                    loader.anchors.fill = undefined;
+                    loader.width = 220;
+                    loader.height = 60;
+                }
+                const button = loader0.item;
+                const group = loader1.item;
+                button.colBackground = Appearance.colors.colLayer1;
+                button.colBackgroundHover = Appearance.colors.colError;
+                group.colBackground = Appearance.colors.colLayer1;
+                group.colBackgroundHover = Appearance.colors.colError;
+                group.bounce = false;
+                for (const loader of loaders) {
+                    const control = loader.item;
+                    loader.visible = true;
+                    mouseMove(fixtureWindow.contentItem, 500, 300);
+                    wait(20);
+                    const background = control.background || control.contentItem.children[0].children[1];
+                    const baseColor = background.color;
+                    const baseOpacity = background.opacity;
+                    mouseMove(control, 100, 30);
+                    wait(30);
+                    fixtureWindow.check(control.hovered, loader.source + " receives hover events");
+                    fixtureWindow.check(Qt.colorEqual(background.color, baseColor) && background.opacity === baseOpacity,
+                        loader.source + " hover stays neutral");
+                    control.forceActiveFocus(Qt.TabFocusReason);
+                    fixtureWindow.check(control.visualFocus, loader.source + " remains keyboard focusable");
+                    loader.visible = false;
+                }
+                loader0.visible = true;
+                button.toggled = true;
+                fixtureWindow.check(Qt.colorEqual(button.buttonColor, button.colBackgroundToggled), "selected color is preserved");
+                button.forceActiveFocus(Qt.TabFocusReason);
+                fixtureWindow.check(button.background.border.width === 2, "keyboard focus border is preserved");
+                mousePress(button, 100, 30);
+                fixtureWindow.check(button.down, "button responds to press");
+                fixtureWindow.check(button.background.children[0].opacity === 1, "press starts the ripple");
+                mouseRelease(button, 100, 30);
+                fixtureWindow.check(!button.down, "button releases");
+                loader0.visible = false;
+                loader1.visible = true;
+                mousePress(group, 100, 30);
+                fixtureWindow.check(Qt.colorEqual(group.color, group.colBackgroundActive), "group press color is preserved");
+                mouseRelease(group, 100, 30);
+                group.toggled = true;
+                mousePress(group, 100, 30);
+                fixtureWindow.check(Qt.colorEqual(group.color, group.colBackgroundToggledActive), "selected group press color is preserved");
+                mouseRelease(group, 100, 30);
+                loader1.visible = false;
+                loader2.visible = true;
+                const toggle = loader2.item;
+                const before = toggle.checked;
+                mouseClick(toggle, 100, 30);
+                fixtureWindow.check(toggle.checked === !before, "settings row still toggles");
+                loader2.visible = false;
+                loader3.visible = true;
+                const spin = loader3.item;
+                const value = spin.value;
+                mouseClick(spin.up.indicator, 15, 15);
+                fixtureWindow.check(spin.value === value + 1, "spin button still increments");
+                const layer = Qt.createComponent("modules/common/widgets/StateLayer.qml").createObject(fixtureWindow.contentItem);
+                fixtureWindow.check(layer.opacity === 0, "hover state layer is invisible");
+                layer.state = 1;
+                fixtureWindow.check(layer.opacity === 0.1, "focus state layer is preserved");
+                layer.state = 2;
+                fixtureWindow.check(layer.opacity === 0.1, "press state layer is preserved");
+                layer.state = 3;
+                fixtureWindow.check(layer.opacity === 0.16, "drag state layer is preserved");
+                layer.destroy();
+                console.log("BUTTON_FEEDBACK_TEST_DONE");
+                Qt.quit();
+            }
+            function test_feedback() {
+                try {
+                    exerciseFeedback();
+                } catch (error) {
+                    console.error("ASSERTION_FAILED", error, error.stack);
+                    Qt.quit();
+                }
+            }
+        }
+''')
+        self.assertIn("BUTTON_FEEDBACK_TEST_DONE", output)
 
     def test_ethernet_components_load(self):
         self.load_components(["modules/ii/settings/pages/network/EthernetConfig.qml",

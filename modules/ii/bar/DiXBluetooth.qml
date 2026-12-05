@@ -173,7 +173,7 @@ RowLayout {
         Layout.preferredWidth: 1
         implicitHeight: 40
         radius: 12
-        color: actionMouse.containsMouse && action.available ? Appearance.colors.colLayer2 : Appearance.colors.colLayer1
+        color: Appearance.colors.colLayer1
         DiCascade { target: action; index: action.order; pressed: actionMouse.pressed && action.available }
 
         Behavior on color {
@@ -443,7 +443,7 @@ RowLayout {
                 Layout.fillWidth: true
                 implicitHeight: 34
                 radius: 12
-                color: rowMouse.containsMouse && !row.on ? Appearance.colors.colLayer2 : Appearance.colors.colLayer1
+                color: Appearance.colors.colLayer1
                 DiCascade { target: row; index: 4 + row.index; pressed: rowMouse.pressed && !row.on }
 
                 Behavior on color {

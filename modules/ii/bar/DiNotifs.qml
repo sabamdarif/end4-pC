@@ -524,7 +524,7 @@ Item {
             radius: 12
             scale: trailing.shown ? 1 : 0.6
             opacity: trailing.shown ? 1 : 0
-            color: replyMouse.containsMouse ? notifs.accent : ColorUtils.transparentize(notifs.accent, 0.7)
+            color: ColorUtils.transparentize(notifs.accent, 0.7)
 
             Behavior on scale {
                 NumberAnimation { duration: IslandMotion.short; easing.type: Easing.OutBack }
@@ -541,7 +541,7 @@ Item {
                 text: "reply"
                 iconSize: 15
                 fill: 1
-                color: replyMouse.containsMouse && !ColorUtils.isDark(notifs.accent) ? "black" : Appearance.colors.colOnLayer0
+                color: Appearance.colors.colOnLayer0
             }
 
             MouseArea {

@@ -44,7 +44,6 @@ Rectangle {
         if (isDragging && hasOverlap)     return Qt.alpha(Appearance.m3colors.m3error, 0.5)
         if (isDragging)                   return Qt.alpha(Appearance.colors.colPrimaryContainer, 0.7)
         if (isSelected)                   return Appearance.colors.colPrimaryContainer
-        if (hoverArea.containsMouse)      return Appearance.colors.colSecondaryContainerHover
         return Appearance.colors.colSecondaryContainer
     }
 

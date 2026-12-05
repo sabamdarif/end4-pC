@@ -53,15 +53,15 @@ RadioButton {
 
             }
 
-            // Hover / Focus halo
+            // Keyboard focus halo
             Rectangle {
                 anchors.centerIn: parent
-                readonly property bool showHalo: root.hovered || root.visualFocus
+                readonly property bool showHalo: root.visualFocus
                 width: showHalo ? 40 : 20
                 height: showHalo ? 40 : 20
                 radius: Appearance?.rounding.full
                 color: Appearance?.m3colors.m3onSurface
-                opacity: root.visualFocus ? StateLayer.Focus : (root.hovered ? StateLayer.Hover : 0)
+                opacity: root.visualFocus ? 0.1 : 0
 
                 Behavior on opacity {
                     animation: Appearance?.animation.elementMoveFast.numberAnimation.createObject(this)

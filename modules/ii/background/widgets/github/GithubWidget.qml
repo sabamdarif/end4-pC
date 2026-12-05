@@ -290,9 +290,7 @@ AbstractBackgroundWidget {
                             implicitWidth: 20
                             implicitHeight: 20
                             radius: 10
-                            color: editBtnMouse.containsMouse
-                                ? ColorUtils.mix(Appearance.colors.colOnPrimaryContainer, Appearance.colors.colPrimaryContainer, 0.15)
-                                : "transparent"
+                            color: "transparent"
 
                             MaterialSymbol {
                                 anchors.centerIn: parent
@@ -394,7 +392,7 @@ AbstractBackgroundWidget {
                         radius: Appearance.rounding ? Appearance.rounding.small : 10
                         color: saveBtnMouse.containsPress
                             ? Appearance.colors.colPrimaryActive
-                            : (saveBtnMouse.containsMouse ? Appearance.colors.colPrimaryHover : Appearance.colors.colPrimary)
+                            : Appearance.colors.colPrimary
 
                         MaterialSymbol {
                             anchors.centerIn: parent
@@ -420,7 +418,7 @@ AbstractBackgroundWidget {
                         radius: Appearance.rounding ? Appearance.rounding.small : 10
                         color: cancelBtnMouse.containsPress
                             ? Appearance.colors.colLayer1Active
-                            : (cancelBtnMouse.containsMouse ? Appearance.colors.colLayer1Hover : Appearance.colors.colLayer0)
+                            : Appearance.colors.colLayer0
 
                         MaterialSymbol {
                             anchors.centerIn: parent

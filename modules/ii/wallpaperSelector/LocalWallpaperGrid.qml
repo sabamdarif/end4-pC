@@ -152,12 +152,12 @@ Item {
             fileModelData: modelData
             width: grid.cellWidth
             height: grid.cellHeight
-            colBackground: (index === grid?.currentIndex || containsMouse)
+            colBackground: (index === grid?.currentIndex)
                 ? Appearance.colors.colPrimary
                 : (fileModelData.filePath === Config.options.background.wallpaperPath)
                     ? Appearance.colors.colSecondaryContainer
                     : ColorUtils.transparentize(Appearance.colors.colPrimaryContainer)
-            colText: (index === grid.currentIndex || containsMouse)
+            colText: (index === grid.currentIndex)
                 ? Appearance.colors.colOnPrimary
                 : (fileModelData.filePath === Config.options.background.wallpaperPath)
                     ? Appearance.colors.colOnSecondaryContainer

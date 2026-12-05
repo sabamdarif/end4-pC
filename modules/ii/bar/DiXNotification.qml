@@ -210,7 +210,7 @@ ColumnLayout {
             implicitWidth: 26
             implicitHeight: 26
             radius: 13
-            color: headerIconArea.containsMouse ? Appearance.colors.colLayer2 : "transparent"
+            color: "transparent"
 
             Behavior on color {
                 ColorAnimation { duration: IslandMotion.micro }
@@ -260,7 +260,7 @@ ColumnLayout {
                 implicitWidth: choiceText.implicitWidth + 16
                 implicitHeight: 24
                 radius: 12
-                color: choiceArea.containsMouse ? Appearance.colors.colPrimary : Appearance.colors.colLayer2
+                color: Appearance.colors.colLayer2
 
                 StyledText {
                     id: choiceText
@@ -268,7 +268,7 @@ ColumnLayout {
                     text: choice.modelData.label
                     font.pixelSize: Appearance.font.pixelSize.smallest
                     font.weight: Font.DemiBold
-                    color: choiceArea.containsMouse ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer2
+                    color: Appearance.colors.colOnLayer2
                 }
                 MouseArea {
                     id: choiceArea
@@ -547,7 +547,7 @@ ColumnLayout {
                     width: quickText.implicitWidth + 22
                     height: 28
                     radius: 14
-                    color: quickArea.containsMouse ? ColorUtils.transparentize(xn.accent, 0.7) : Appearance.colors.colLayer1
+                    color: Appearance.colors.colLayer1
                     scale: Math.max(0.01, xn.rise(xn.earlier.length + 2 + quick.index * 0.35)) * (quickArea.pressed ? 0.92 : 1)
 
                     Behavior on color {
@@ -599,7 +599,7 @@ ColumnLayout {
                 Layout.preferredWidth: Math.min(actionText.implicitWidth + 24, xn.canReply ? 120 : 200)
                 Layout.preferredHeight: 34
                 radius: 17
-                color: actionMouse.containsMouse ? ColorUtils.transparentize(xn.accent, 0.65) : ColorUtils.transparentize(xn.accent, 0.82)
+                color: ColorUtils.transparentize(xn.accent, 0.82)
                 scale: actionMouse.pressed ? 0.95 : 1
 
                 Behavior on color {

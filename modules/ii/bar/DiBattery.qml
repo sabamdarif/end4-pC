@@ -100,7 +100,7 @@ Item {
             implicitWidth: cancelText.implicitWidth + 16
             implicitHeight: 22
             radius: 11
-            color: cancelMouse.containsMouse ? batt.accent : ColorUtils.transparentize(batt.accent, 0.75)
+            color: ColorUtils.transparentize(batt.accent, 0.75)
 
             StyledText {
                 id: cancelText
@@ -108,7 +108,7 @@ Item {
                 text: Translation.tr("Cancel")
                 font.pixelSize: Appearance.font.pixelSize.smallest
                 font.weight: Font.DemiBold
-                color: cancelMouse.containsMouse ? Appearance.colors.colOnError : Appearance.colors.colOnLayer0
+                color: Appearance.colors.colOnLayer0
             }
 
             MouseArea {

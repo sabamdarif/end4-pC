@@ -156,7 +156,7 @@ ColumnLayout {
                     anchors.fill: parent
                     radius: 16
                     color: chipSlot.active ? Appearance.colors.colSecondaryContainer
-                        : chipMouse.containsMouse ? Appearance.colors.colLayer2 : Appearance.colors.colLayer1
+                        : Appearance.colors.colLayer1
                     DiCascade { target: chip; index: chipSlot.index; pressed: chipMouse.pressed }
 
                     Behavior on color {
@@ -231,7 +231,7 @@ ColumnLayout {
                 id: clearButton
                 anchors.fill: parent
                 radius: 16
-                color: clearMouse.containsMouse ? Appearance.colors.colLayer2 : Appearance.colors.colLayer1
+                color: Appearance.colors.colLayer1
                 DiCascade { target: clearButton; index: xh.chips.length; pressed: clearMouse.pressed }
 
                 Behavior on color {
@@ -374,7 +374,6 @@ ColumnLayout {
                             anchors.fill: parent
                             radius: 12
                             color: slot.isSelected ? Appearance.colors.colLayer2
-                                : rowMouse.containsMouse ? ColorUtils.mix(Appearance.colors.colLayer1, Appearance.colors.colLayer2, 0.5)
                                 : Appearance.colors.colLayer1
                             DiCascade {
                                 target: row
@@ -610,8 +609,7 @@ ColumnLayout {
                             id: actionButton
                             anchors.fill: parent
                             radius: 16
-                            color: actionMouse.containsMouse ? Appearance.colors.colPrimaryContainerHover
-                                : Appearance.colors.colPrimaryContainer
+                            color: Appearance.colors.colPrimaryContainer
                             DiCascade { target: actionButton; index: 5; pressed: actionMouse.pressed }
 
                             Behavior on color {

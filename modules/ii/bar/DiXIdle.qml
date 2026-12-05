@@ -99,7 +99,7 @@ Item {
                 implicitWidth: 32
                 implicitHeight: 32
                 radius: 16
-                color: backMouse.containsMouse ? Appearance.colors.colLayer2 : "transparent"
+                color: "transparent"
 
                 MaterialSymbol {
                     anchors.centerIn: parent

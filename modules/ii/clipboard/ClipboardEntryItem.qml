@@ -77,7 +77,7 @@ Item {
         }
         height: root.itemHeight
         radius: Appearance.rounding.small
-        color: root.selected ? Appearance.colors.colPrimaryContainer : (mouseArea.containsMouse ? Appearance.colors.colLayer1Hover : Appearance.colors.colLayer1)
+        color: root.selected ? Appearance.colors.colPrimaryContainer : Appearance.colors.colLayer1
 
         Behavior on color {
             animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)

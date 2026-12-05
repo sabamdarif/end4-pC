@@ -76,7 +76,7 @@ ColumnLayout {
         implicitHeight: 32
         radius: 16
         color: chip.active ? Appearance.colors.colPrimaryContainer
-            : (chipMouse.containsMouse ? Appearance.colors.colLayer2 : Appearance.colors.colLayer1)
+            : Appearance.colors.colLayer1
 
         Behavior on color {
             ColorAnimation { duration: IslandMotion.micro }
@@ -115,7 +115,7 @@ ColumnLayout {
         property int order: 0
         implicitHeight: 32
         radius: 16
-        color: levelMouse.containsMouse ? Appearance.colors.colLayer2 : Appearance.colors.colLayer1
+        color: Appearance.colors.colLayer1
         opacity: xp.mic?.audio ? 1 : 0.5
 
         Behavior on color {

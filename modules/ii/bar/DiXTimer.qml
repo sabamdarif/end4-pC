@@ -26,7 +26,7 @@ RowLayout {
         implicitWidth: button.label === "" ? 40 : buttonRow.implicitWidth + 24
         implicitHeight: 40
         radius: 20
-        color: button.primary ? xt.accent : (buttonMouse.containsMouse ? Appearance.colors.colLayer2 : Appearance.colors.colLayer1)
+        color: button.primary ? xt.accent : Appearance.colors.colLayer1
         scale: buttonMouse.pressed ? 0.9 : 1
 
         Behavior on scale {

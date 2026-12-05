@@ -23,7 +23,7 @@ Scope {
         width: pin.current ? 26 : 18
         height: 16
         radius: 8
-        color: pin.current ? Appearance.colors.colPrimary : (pinMouse.containsMouse ? ColorUtils.transparentize(Appearance.colors.colOnLayer0, 0.85) : "transparent")
+        color: pin.current ? Appearance.colors.colPrimary : "transparent"
         Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
         Behavior on color { ColorAnimation { duration: 160 } }
 
@@ -684,7 +684,7 @@ Scope {
                         height: 14
                         radius: 7
                         color: splitButton.lit ? Appearance.colors.colPrimary
-                            : (splitButtonMouse.containsMouse ? Appearance.colors.colLayer2 : "transparent")
+                            : "transparent"
                         opacity: Math.max(0, Math.min(1, (island.p - 0.6) / 0.4))
 
                         Behavior on color {
@@ -732,7 +732,7 @@ Scope {
                                 implicitWidth: pickRow.implicitWidth + 18
                                 implicitHeight: 28
                                 radius: 14
-                                color: pickMouse.containsMouse ? Appearance.colors.colPrimaryContainer : Appearance.colors.colLayer1
+                                color: Appearance.colors.colLayer1
                                 scale: 0.4
                                 opacity: 0
                                 transformOrigin: Item.Right
@@ -759,12 +759,12 @@ Scope {
                                         text: scope.di.iconForId(pickChip.modelData)
                                         iconSize: 15
                                         fill: 1
-                                        color: pickMouse.containsMouse ? Appearance.colors.colOnPrimaryContainer : Appearance.colors.colOnLayer1
+                                        color: Appearance.colors.colOnLayer1
                                     }
                                     StyledText {
                                         text: scope.di.nameForId(pickChip.modelData)
                                         font.pixelSize: Appearance.font.pixelSize.smaller
-                                        color: pickMouse.containsMouse ? Appearance.colors.colOnPrimaryContainer : Appearance.colors.colOnLayer1
+                                        color: Appearance.colors.colOnLayer1
                                     }
                                 }
 

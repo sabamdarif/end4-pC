@@ -50,7 +50,7 @@ ComboBox {
 
     background: Rectangle {
         radius: root.buttonRadius
-        color: (root.down && !root.popup.visible) ? root.colBackgroundActive : root.hovered ? root.colBackgroundHover : root.colBackground
+        color: (root.down && !root.popup.visible) ? root.colBackgroundActive : root.colBackground
         border.width: root.visualFocus ? 2 : 0
         border.color: Appearance.colors.colPrimary
 
@@ -144,11 +144,9 @@ ComboBox {
         property color color: {
             if (listView.currentIndex === itemDelegate.index) {
                 if (itemDelegate.down) return Appearance.colors.colSecondaryContainerActive;
-                if (itemDelegate.hovered) return Appearance.colors.colSecondaryContainerHover;
                 return Appearance.colors.colSecondaryContainer;
             } else {
                 if (itemDelegate.down) return Appearance.colors.colLayer3Active;
-                if (itemDelegate.hovered) return Appearance.colors.colLayer3Hover;
                 return ColorUtils.transparentize(Appearance.colors.colLayer3);
             }
         }

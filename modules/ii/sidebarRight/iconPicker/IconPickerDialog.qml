@@ -73,7 +73,7 @@ DialogSheet {
                     anchors.fill: parent
                     radius: 10
                     color: Appearance.colors.colLayer1
-                    opacity: mouseArea.containsMouse ? 0.3 : 0
+                    opacity: mouseArea.pressed ? 0.3 : 0
                 }
             }
         }

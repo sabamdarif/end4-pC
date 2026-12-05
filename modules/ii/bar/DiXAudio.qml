@@ -148,7 +148,7 @@ ColumnLayout {
                     implicitHeight: 32
                     radius: 11
                     color: deviceRow.current ? Appearance.colors.colPrimaryContainer
-                        : (deviceMouse.containsMouse ? Appearance.colors.colLayer2 : Appearance.colors.colLayer1)
+                        : Appearance.colors.colLayer1
 
                     Behavior on color {
                         ColorAnimation { duration: IslandMotion.micro }
@@ -209,7 +209,7 @@ ColumnLayout {
                         implicitWidth: Math.min(xa.width / 2 - 14, profileContent.implicitWidth + 20)
                         implicitHeight: 26
                         radius: 13
-                        color: profileMouse.containsMouse ? Appearance.colors.colLayer2 : Appearance.colors.colLayer1
+                        color: Appearance.colors.colLayer1
 
                         Behavior on color {
                             ColorAnimation { duration: IslandMotion.micro }

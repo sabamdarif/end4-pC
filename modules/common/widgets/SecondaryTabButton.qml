@@ -95,7 +95,7 @@ TabButton {
         }
         radius: Appearance?.rounding.normal
         implicitHeight: 42
-        color: (root.hovered ? root.colBackgroundHover : root.colBackground)
+        color: root.colBackground
         layer.enabled: true
         layer.effect: OpacityMask {
             maskSource: Rectangle {

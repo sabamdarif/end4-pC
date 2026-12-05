@@ -117,7 +117,7 @@ GroupButton {
                     active: (root.expandedSize && root.altAction)
                     sourceComponent: Rectangle {
                         radius: iconBackground.radius
-                        color: ColorUtils.transparentize(root.colIcon, iconMouseArea.containsPress ? 0.88 : iconMouseArea.containsMouse ? 0.95 : 1)
+                        color: ColorUtils.transparentize(root.colIcon, iconMouseArea.containsPress ? 0.88 : 1)
                         Behavior on color { animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this) }
                     }
                 }
@@ -278,7 +278,7 @@ GroupButton {
         width: 20
         height: 20
         radius: 10
-        color: deleteHover.containsMouse ? Appearance.colors.colError : ColorUtils.transparentize(Appearance.colors.colError, 0.15)
+        color: ColorUtils.transparentize(Appearance.colors.colError, 0.15)
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.topMargin: -6
@@ -324,7 +324,7 @@ GroupButton {
         width: 20
         height: 20
         radius: 4
-        color: resizeHover.containsMouse ? Appearance.colors.colPrimary : ColorUtils.transparentize(Appearance.colors.colPrimary, 0.15)
+        color: ColorUtils.transparentize(Appearance.colors.colPrimary, 0.15)
         anchors.bottom: parent.bottom
         anchors.right: parent.right
         anchors.bottomMargin: -6

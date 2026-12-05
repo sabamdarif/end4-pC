@@ -149,7 +149,7 @@ ColumnLayout {
                         implicitWidth: 26
                         implicitHeight: 26
                         radius: 13
-                        color: navMouse.containsMouse ? Appearance.colors.colLayer2 : "transparent"
+                        color: "transparent"
 
                         Behavior on color {
                             ColorAnimation { duration: IslandMotion.micro }

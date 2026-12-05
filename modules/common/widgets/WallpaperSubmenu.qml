@@ -143,7 +143,6 @@ Item {
                         bottomRightRadius: isBottomRight ? Appearance.rounding.verylarge : ownRadius
 
                         color: isSelected ? Appearance.colors.colPrimary
-                            : hovered ? Appearance.colors.colSecondaryContainerHover
                             : Appearance.colors.colSecondaryContainer
 
                         Behavior on ownRadius {

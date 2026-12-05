@@ -123,7 +123,7 @@ ColumnLayout {
         Layout.fillWidth: true
         implicitHeight: 36
         radius: 12
-        color: rowMouse.containsMouse && row.onTap ? Appearance.colors.colLayer2 : Appearance.colors.colLayer1
+        color: Appearance.colors.colLayer1
 
         Behavior on color {
             ColorAnimation { duration: IslandMotion.micro }
@@ -307,7 +307,7 @@ ColumnLayout {
                         implicitWidth: 24
                         implicitHeight: 24
                         radius: 12
-                        color: logMouse.containsMouse ? Appearance.colors.colLayer2 : Appearance.colors.colLayer1
+                        color: Appearance.colors.colLayer1
                         Behavior on color {
                             ColorAnimation { duration: IslandMotion.micro }
                         }

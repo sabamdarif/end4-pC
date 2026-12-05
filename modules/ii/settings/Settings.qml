@@ -119,7 +119,7 @@ Scope {
                                 horizontalAlignment: Text.AlignHCenter
                                 text: "close"
                                 iconSize: Appearance.font.pixelSize.large
-                                color: closeBtn.hovered ? Appearance.colors.colOnError : Appearance.colors.colOnLayer1
+                                color: Appearance.colors.colOnLayer1
                                 Behavior on color {
                                     animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
                                 }

@@ -24,7 +24,7 @@ ColumnLayout {
         Layout.fillWidth: true
         implicitHeight: 34
         radius: 17
-        color: actionMouse.containsMouse ? Appearance.colors.colLayer2 : Appearance.colors.colLayer1
+        color: Appearance.colors.colLayer1
 
         RowLayout {
             anchors.centerIn: parent
