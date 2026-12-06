@@ -26,6 +26,7 @@ NoticeBox {
     Item { Layout.fillWidth: true }
 
     RippleButtonWithIcon {
+        visible: root.includeStatus !== "ok"
         Layout.fillWidth: false
         buttonRadius: Appearance.rounding.small
         materialIcon: root.includeStatus === "misplaced" ? "build" : "auto_fix_high"
@@ -38,6 +39,7 @@ NoticeBox {
 
     RippleButtonWithIcon {
         id: copyIncludesButton
+        visible: root.includeStatus !== "ok"
         property bool justCopied: false
         Layout.fillWidth: false
         buttonRadius: Appearance.rounding.small
@@ -86,6 +88,9 @@ grep -vE 'qssettings/(shell|outputs|autostart|binds|windowrules)\\.kdl' "$cfg" >
 printf '\\ninclude optional=true "qssettings/shell.kdl"\\ninclude optional=true "qssettings/outputs.kdl"\\ninclude optional=true "qssettings/autostart.kdl"\\ninclude optional=true "qssettings/binds.kdl"\\ninclude optional=true "qssettings/windowrules.kdl"\\n' >> "$tmp"
 cat "$tmp" > "$cfg"
 rm -f "$tmp"`]
-        onExited: includeCheckProc.running = true
+        onExited: {
+            includeCheckProc.running = true
+            NiriConfig.refreshConfig()
+        }
     }
 }

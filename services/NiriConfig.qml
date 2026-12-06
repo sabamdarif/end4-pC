@@ -142,6 +142,7 @@ Singleton {
                 root.defaultColumnWidthKdl = result.defaultColumnWidthKdl
                 if (JSON.stringify(root.externalWindowRules) !== JSON.stringify(result.windowRules))
                     root.externalWindowRules = result.windowRules
+                root.configError = ""
                 root.ready = true
                 root.configReloaded()
             } catch (error) {

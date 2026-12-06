@@ -256,3 +256,43 @@ ShellRoot {
             for section in ("touchpad", "layout", "blur", "animations", "keyboard"):
                 self.assertNotIn(section, kdl)
             self.assertTrue(json.loads(settings.read_text())["input"]["mouse"]["naturalScroll"])
+
+    @unittest.skipUnless(shutil.which("qs"), "Quickshell is required")
+    def test_config_error_clears_when_broken_include_is_fixed(self):
+        with tempfile.TemporaryDirectory(prefix="niri-error-recovery-") as directory:
+            root = Path(directory)
+            prepare_niri_config_fixture(root)
+            config_kdl = root / "config/niri/config.kdl"
+            config_kdl.write_text('include "config.d/missing.kdl"\nlayout { gaps 4; }\n')
+            (root / "shell.qml").write_text('''import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.services
+ShellRoot {
+    id: root
+    property int stage: 0
+    function check(condition, message) { if (!condition) console.error("ASSERTION_FAILED", message); }
+    FileView { id: mainCfg; path: ''' + json.dumps(str(config_kdl)) + ''' }
+    Timer {
+        interval: 30; running: true; repeat: true
+        onTriggered: {
+            if (root.stage === 0 && NiriConfig.configError !== "") {
+                root.stage = 1;
+                mainCfg.setText('layout { gaps 4; }\\n');
+            } else if (root.stage === 1 && NiriConfig.ready && NiriConfig.configError === "") {
+                root.check(NiriConfig.options.layout.gaps === 4, "recovered gaps setting");
+                console.log("ERROR_RECOVERY_DONE");
+                Qt.quit();
+            }
+        }
+    }
+    Timer { interval: 5000; running: true; onTriggered: { console.error("ASSERTION_FAILED", "timeout", root.stage, NiriConfig.configError); Qt.quit(); } }
+}
+''')
+            result = subprocess.run(["qs", "-p", str(root)], capture_output=True, text=True,
+                                    timeout=8, env=dict(os.environ, QT_QPA_PLATFORM="offscreen"))
+            output = result.stdout + result.stderr
+            self.assertEqual(result.returncode, 0, output)
+            self.assertIn("ERROR_RECOVERY_DONE", output)
+            for error in ("ASSERTION_FAILED", "TypeError", "ReferenceError", "Error loading configuration"):
+                self.assertNotIn(error, output)
