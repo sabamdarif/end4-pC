@@ -97,6 +97,11 @@ Singleton {
                 property bool enable: false
             }
 
+            property JsonObject emoji: JsonObject {
+                property int skinTone: 0
+                property list<var> recent: []
+            }
+
             property JsonObject timer: JsonObject {
                 property JsonObject pomodoro: JsonObject {
                     property bool running: false

@@ -4,6 +4,7 @@ import Quickshell
 import qs.modules.common
 import qs.modules.ii.clipboard
 import qs.modules.ii.desktopMenu
+import qs.modules.ii.emojiPicker
 import qs.modules.ii.lock
 import qs.modules.ii.mediaControls
 import qs.modules.ii.notificationPopup
@@ -22,6 +23,7 @@ import qs.modules.ii.wallpaperSelector
 Scope {
     PanelLoader { component: ClipboardPanel {} }
     PanelLoader { component: DesktopMenu {} }
+    PanelLoader { component: EmojiPicker {} }
     PanelLoader { component: Lock {} }
     PanelLoader { component: MediaControls {} }
     PanelLoader { component: NotificationPopup {} }

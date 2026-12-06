@@ -48,6 +48,7 @@ Dialog {
     readonly property var shellActions: [
         { displayName: Translation.tr("Launcher"), target: "search" },
         { displayName: Translation.tr("Clipboard"), target: "clipboard" },
+        { displayName: Translation.tr("Emoji picker"), target: "emoji" },
         { displayName: Translation.tr("Settings"), target: "settings" },
         { displayName: Translation.tr("Quick settings"), target: "sidebarRight" },
         { displayName: Translation.tr("Wallpaper selector"), target: "wallpaperSelector" },

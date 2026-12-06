@@ -120,5 +120,14 @@ Scope {
         function open() {
             GlobalStates.overviewOpen = true;
         }
+        function emojiToggle() {
+            GlobalStates.emojiPickerOpen = !GlobalStates.emojiPickerOpen;
+        }
+        function emojiOpen() {
+            GlobalStates.emojiPickerOpen = true;
+        }
+        function emojiClose() {
+            GlobalStates.emojiPickerOpen = false;
+        }
     }
 }

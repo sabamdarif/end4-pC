@@ -16,6 +16,7 @@ Singleton {
     }
     property bool barOpen: true
     property bool clipboardOpen: false
+    property bool emojiPickerOpen: false
     property bool sidebarRightOpen: false
     property bool mediaControlsOpen: false
     property bool osdBrightnessOpen: false

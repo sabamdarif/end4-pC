@@ -411,6 +411,8 @@ Singleton {
         property real clipboardPanelWidth: 660
         property real clipboardPanelHeight: 600
         property real clipboardItemHeight: 72
+        property real emojiPickerWidth: clipboardPanelWidth
+        property real emojiPickerHeight: clipboardPanelHeight
         property real elevationMargin: 10
         property real fabShadowRadius: 5
         property real fabHoveredShadowRadius: 7
