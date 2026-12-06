@@ -32,8 +32,10 @@ Singleton {
 	property string todoPath: FileUtils.trimFileProtocol(`${Directories.state}/user/todo.json`)
 	property string notesPath: FileUtils.trimFileProtocol(`${Directories.state}/user/notes.txt`)
     property string desktopNotesPath: FileUtils.trimFileProtocol(`${Directories.state}/user/desktopnotes.txt`)
-	property string conflictCachePath: FileUtils.trimFileProtocol(`${Directories.cache}/conflict-killer`)
+    property string conflictCachePath: FileUtils.trimFileProtocol(`${Directories.cache}/conflict-killer`)
     property string notificationsPath: FileUtils.trimFileProtocol(`${Directories.cache}/notifications/notifications.json`)
+    property string githubCachePath: FileUtils.trimFileProtocol(`${Directories.cache}/github`)
+    property string githubNotificationsStatePath: FileUtils.trimFileProtocol(`${Directories.state}/user/github_notifications.json`)
     property string generatedMaterialThemePath: FileUtils.trimFileProtocol(`${Directories.state}/user/generated/colors.json`)
     property string videoWallpaperThumbnails: FileUtils.trimFileProtocol(`${Directories.state}/user/generated/wallpaper/mpvpaper_thumbnails`)
     property string cliphistDecode: FileUtils.trimFileProtocol(`/tmp/quickshell/media/cliphist`)
@@ -56,6 +58,8 @@ Singleton {
         Quickshell.execDetached(["mkdir", "-p", `${userActions}`])
         Quickshell.execDetached(["mkdir", "-p", `${systemSounds}`])
         Quickshell.execDetached(["mkdir", "-p", `${petGifs}`])
+        Quickshell.execDetached(["mkdir", "-p", `${FileUtils.trimFileProtocol(Directories.state)}/user`])
+        Quickshell.execDetached(["mkdir", "-p", `${githubCachePath}`])
         Quickshell.execDetached(["rm", "-rf", `${tempImages}`])
     }
 }

@@ -611,6 +611,15 @@ Singleton {
             property JsonObject notifications: JsonObject {
                 property int timeout: 1000
                 property string position: "top_right"
+                property JsonObject github: JsonObject {
+                    property bool enable: false
+                    property string authSource: "auto" // "auto", "keyring", "gh"
+                    property int pollIntervalSec: 60
+                    property bool participatingOnly: false
+                    property bool notifyExistingOnStartup: false
+                    property bool markReadOnOpen: true
+                    property bool autoDismissRead: true
+                }
             }
 
             property JsonObject osd: JsonObject {

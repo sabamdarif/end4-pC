@@ -25,6 +25,7 @@ ShellRoot {
         Updates.load()
         ScreenTime.load()
         SystemTheming.load()
+        GitHubNotifications.load()
     }
 
     PanelFamilyLoader {

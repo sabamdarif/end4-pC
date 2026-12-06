@@ -1214,7 +1214,7 @@ Singleton {
         "whatsapp": "whatsapp", "telegram": "telegram", "discord": "discord", "vesktop": "discord",
         "gmail": "gmail", "outlook": "microsoftoutlook", "instagram": "instagram", "messenger": "messenger",
         "teams": "microsoftteams", "slack": "slack", "youtube": "youtube", "spotify": "spotify",
-        "google calendar": "googlecalendar"
+        "google calendar": "googlecalendar", "github": "github"
     })
 
     function brandIcon(app) {

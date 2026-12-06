@@ -34,6 +34,8 @@ Singleton {
         property string summary: notification?.summary ?? ""
         property double time
         property string urgency: notification?.urgency.toString() ?? "normal"
+        property string sourcePlugin: ""
+        property string externalId: ""
         property Timer timer
 
         onNotificationChanged: {
@@ -54,6 +56,8 @@ Singleton {
             "summary": notif.summary,
             "time": notif.time,
             "urgency": notif.urgency,
+            "sourcePlugin": notif.sourcePlugin ?? "",
+            "externalId": notif.externalId ?? "",
         }
     }
     function notifToString(notif) {
@@ -159,11 +163,14 @@ Singleton {
     // Quickshell's notification IDs starts at 1 on each run, while saved notifications
     // can already contain higher IDs. This is for avoiding id collisions
     property int idOffset
+    property int nextNotificationId: 1
+    property var serverIdMap: ({})
     signal initDone();
     signal notify(notification: var);
     signal discard(id: int);
     signal discardAll();
     signal timeout(id: var);
+    signal pluginActionInvoked(string sourcePlugin, string externalId, string actionId);
 
     // IPC: toggle silent/DND from CLI or keybind
     IpcHandler {
@@ -193,8 +200,10 @@ Singleton {
                 return;
             }
             notification.tracked = true
+            const assignedId = root.nextNotificationId++;
+            root.serverIdMap[notification.id] = assignedId;
             const newNotifObject = notifComponent.createObject(root, {
-                "notificationId": notification.id + root.idOffset,
+                "notificationId": assignedId,
                 "notification": notification,
                 "time": Date.now(),
             });
@@ -223,10 +232,82 @@ Singleton {
         root.unread = 0;
     }
 
+    function postPluginNotification(payload) {
+        if (!payload) return -1;
+        const sourcePlugin = String(payload.sourcePlugin ?? "");
+        const externalId = String(payload.externalId ?? "");
+        const actions = Array.isArray(payload.actions) ? payload.actions.map(a => ({
+            "identifier": String(a?.identifier ?? ""),
+            "text": String(a?.text ?? ""),
+        })) : [];
+        const urgency = String(payload.urgency ?? "normal");
+        const notifyPopup = payload.notifyPopup !== false;
+        const timeoutMs = Number.isFinite(payload.timeout) ? payload.timeout : (Config?.options.notifications.timeout ?? 7000);
+
+        let notifObject = null;
+        if (sourcePlugin !== "" && externalId !== "") {
+            notifObject = root.list.find(n => n.sourcePlugin === sourcePlugin && n.externalId === externalId) ?? null;
+        }
+
+        if (notifObject) {
+            notifObject.timer?.destroy();
+            notifObject.timer = null;
+            notifObject.appIcon = String(payload.appIcon ?? "");
+            notifObject.appName = String(payload.appName ?? "");
+            notifObject.body = String(payload.body ?? "");
+            notifObject.image = String(payload.image ?? "");
+            notifObject.summary = String(payload.summary ?? "");
+            notifObject.urgency = urgency;
+            notifObject.actions = actions;
+            notifObject.time = Number.isFinite(payload.time) ? payload.time : Date.now();
+            root.triggerListChange();
+        } else {
+            notifObject = notifComponent.createObject(root, {
+                "notificationId": root.nextNotificationId++,
+                "sourcePlugin": sourcePlugin,
+                "externalId": externalId,
+                "actions": actions,
+                "appIcon": String(payload.appIcon ?? ""),
+                "appName": String(payload.appName ?? ""),
+                "body": String(payload.body ?? ""),
+                "image": String(payload.image ?? ""),
+                "summary": String(payload.summary ?? ""),
+                "time": Number.isFinite(payload.time) ? payload.time : Date.now(),
+                "urgency": urgency,
+            });
+            root.list = [...root.list, notifObject];
+        }
+
+        if (notifyPopup && !root.popupInhibited) {
+            notifObject.popup = true;
+            if (timeoutMs !== 0) {
+                notifObject.timer = notifTimerComponent.createObject(root, {
+                    "notificationId": notifObject.notificationId,
+                    "interval": timeoutMs > 0 ? timeoutMs : (Config?.options.notifications.timeout ?? 7000),
+                });
+            }
+            root.unread++;
+            if ((payload.sound !== false) && Config.options.sounds.notification)
+                Audio.playSystemSound("message-new-instant");
+        }
+
+        root.notify(notifObject);
+        root.saveNotifications();
+        return notifObject.notificationId;
+    }
+
+    function discardByExternalId(sourcePlugin, externalId) {
+        if (!sourcePlugin || !externalId) return;
+        const matches = root.list
+            .filter(n => n.sourcePlugin === sourcePlugin && n.externalId === externalId)
+            .map(n => n.notificationId);
+        matches.forEach(id => root.discardNotification(id));
+    }
+
     function discardNotification(id) {
         console.log("[Notifications] Discarding notification with ID: " + id);
         const index = root.list.findIndex((notif) => notif.notificationId === id);
-        const notifServerIndex = notifServer.trackedNotifications.values.findIndex((notif) => notif.id + root.idOffset === id);
+        const notifServerIndex = notifServer.trackedNotifications.values.findIndex((notif) => (root.serverIdMap[notif.id] ?? (notif.id + root.idOffset)) === id);
         if (index !== -1) {
             const wrapper = root.list[index];
             root.list.splice(index, 1);
@@ -236,7 +317,9 @@ Singleton {
             triggerListChange()
         }
         if (notifServerIndex !== -1) {
-            notifServer.trackedNotifications.values[notifServerIndex].dismiss()
+            const serverNotif = notifServer.trackedNotifications.values[notifServerIndex];
+            delete root.serverIdMap[serverNotif.id];
+            serverNotif.dismiss();
         }
         root.discard(id); // Emit signal
     }
@@ -245,6 +328,7 @@ Singleton {
         const wrappers = root.list.slice();
         const tracked = notifServer.trackedNotifications.values.slice();
         root.list = []
+        root.serverIdMap = ({});
         triggerListChange()
         root.saveNotifications();
         wrappers.forEach(notif => {
@@ -281,7 +365,13 @@ Singleton {
 
     function attemptInvokeAction(id, notifIdentifier) {
         console.log("[Notifications] Attempting to invoke action with identifier: " + notifIdentifier + " for notification ID: " + id);
-        const notifServerIndex = notifServer.trackedNotifications.values.findIndex((notif) => notif.id + root.idOffset === id);
+        const wrapper = root.list.find((notif) => notif.notificationId === id);
+        if (wrapper && wrapper.sourcePlugin !== "") {
+            root.pluginActionInvoked(wrapper.sourcePlugin, wrapper.externalId, notifIdentifier);
+            root.discardNotification(id);
+            return;
+        }
+        const notifServerIndex = notifServer.trackedNotifications.values.findIndex((notif) => (root.serverIdMap[notif.id] ?? (notif.id + root.idOffset)) === id);
         console.log("Notification server index: " + notifServerIndex);
         if (notifServerIndex !== -1) {
             const notifServerNotif = notifServer.trackedNotifications.values[notifServerIndex];
@@ -316,7 +406,7 @@ Singleton {
             let parsed;
             try {
                 parsed = JSON.parse(fileContents);
-                const stringFields = ["appIcon", "appName", "body", "image", "summary", "urgency"];
+                const stringFields = ["appIcon", "appName", "body", "image", "summary", "urgency", "sourcePlugin", "externalId"];
                 if (!Array.isArray(parsed) || !parsed.every(notif => notif
                     && Number.isInteger(notif.notificationId) && notif.notificationId > 0
                     && Number.isFinite(notif.time)
@@ -329,9 +419,15 @@ Singleton {
             }
             const previous = root.list.slice();
             root.list = parsed.map((notif) => {
+                const sourcePlugin = notif.sourcePlugin ?? "";
+                const restoredActions = (sourcePlugin !== "" && Array.isArray(notif.actions))
+                    ? notif.actions
+                        .filter(a => a && typeof a.identifier === "string" && typeof a.text === "string")
+                        .map(a => ({ "identifier": a.identifier, "text": a.text }))
+                    : []; // Regular server actions are meaningless after sender disconnect
                 return notifComponent.createObject(root, {
                     "notificationId": notif.notificationId,
-                    "actions": [], // Notification actions are meaningless if they're not tracked by the server or the sender is dead
+                    "actions": restoredActions,
                     "appIcon": root.persistentImage(notif.appIcon),
                     "appName": notif.appName ?? "",
                     "body": notif.body ?? "",
@@ -339,6 +435,8 @@ Singleton {
                     "summary": notif.summary ?? "",
                     "time": notif.time,
                     "urgency": notif.urgency ?? "normal",
+                    "sourcePlugin": sourcePlugin,
+                    "externalId": notif.externalId ?? "",
                 });
             });
             previous.forEach(notif => {
@@ -354,6 +452,7 @@ Singleton {
 
             console.log("[Notifications] File loaded")
             root.idOffset = maxId
+            root.nextNotificationId = Math.max(root.nextNotificationId, maxId + 1)
             root.initDone()
         }
         onLoadFailed: (error) => {
