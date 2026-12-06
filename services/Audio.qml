@@ -49,6 +49,30 @@ Singleton {
     readonly property list<var> microphoneDevices: root.inputDevices.filter(node => !(node.name ?? "").endsWith(".monitor"))
     readonly property bool micUnmuted: root.microphoneDevices.some(node => node.ready && node.audio && !node.audio.muted)
     readonly property bool micMuted: root.microphoneDevices.length > 0 && !root.micUnmuted
+    property bool micMutePersistenceReady: Persistent.ready
+    property var persistedAudioState: Persistent.states?.audio ?? null
+    property var _syncedMicNodes: new Set()
+    property var _pendingMicMutes: new Map()
+
+    onMicMutePersistenceReadyChanged: {
+        if (root.micMutePersistenceReady)
+            root.syncPersistedMicMute();
+    }
+
+    onMicrophoneDevicesChanged: {
+        const current = new Set(root.microphoneDevices);
+        for (const node of Array.from(root._syncedMicNodes)) {
+            if (!current.has(node))
+                root._syncedMicNodes.delete(node);
+        }
+        for (const node of Array.from(root._pendingMicMutes.keys())) {
+            if (!current.has(node))
+                root._pendingMicMutes.delete(node);
+        }
+        root.syncPersistedMicMute();
+    }
+
+    Component.onCompleted: root.syncPersistedMicMute()
 
     // Signals
     signal sinkProtectionTriggered(string reason);
@@ -59,14 +83,56 @@ Singleton {
             root.sink.audio.muted = !root.sink.audio.muted
     }
 
+    function setMicMuted(muted) {
+        const target = Boolean(muted);
+        if (root.micMutePersistenceReady && root.persistedAudioState)
+            root.persistedAudioState.micMuted = target;
+        const mics = root.microphoneDevices.filter(node => node.ready && node.audio);
+        for (const node of mics) {
+            root._syncedMicNodes.add(node);
+            if (node.audio.muted !== target) {
+                root._pendingMicMutes.set(node, target);
+                node.audio.muted = target;
+            } else {
+                root._pendingMicMutes.delete(node);
+            }
+        }
+    }
+
     function toggleMicMute() {
         const mics = root.microphoneDevices.filter(node => node.ready && node.audio);
         if (mics.length === 0) return;
         // Mute every microphone when any is live, otherwise unmute them all.
         const mute = mics.some(node => !node.audio.muted);
-        for (const node of mics) {
-            node.audio.muted = mute;
+        root.setMicMuted(mute);
+    }
+
+    function syncPersistedMicMute() {
+        if (!root.micMutePersistenceReady || !root.persistedAudioState)
+            return;
+        const persistMuted = Boolean(root.persistedAudioState.micMuted);
+        for (const node of root.microphoneDevices) {
+            if (!node?.ready || !node?.audio || root._syncedMicNodes.has(node))
+                continue;
+            root._syncedMicNodes.add(node);
+            if (persistMuted && !node.audio.muted) {
+                root._pendingMicMutes.set(node, true);
+                node.audio.muted = true;
+            }
         }
+    }
+
+    function handleMicNodeMutedChanged(node) {
+        if (!root.micMutePersistenceReady || !root.persistedAudioState || !node?.ready || !node?.audio)
+            return;
+        if (!root._syncedMicNodes.has(node))
+            return;
+        if (root._pendingMicMutes.has(node)) {
+            if (node.audio.muted === root._pendingMicMutes.get(node))
+                root._pendingMicMutes.delete(node);
+            return;
+        }
+        root.persistedAudioState.micMuted = root.micMuted;
     }
 
     function incrementVolume() {
@@ -92,6 +158,29 @@ Singleton {
     // Internals
     PwObjectTracker {
         objects: Array.from(new Set([root.sink, root.source, ...root.microphoneDevices].filter(Boolean)))
+    }
+
+    Instantiator {
+        model: root.microphoneDevices
+        delegate: Connections {
+            required property var modelData
+            target: modelData ?? null
+            function onReadyChanged() {
+                if (modelData?.ready)
+                    root.syncPersistedMicMute();
+            }
+        }
+    }
+
+    Instantiator {
+        model: root.microphoneDevices
+        delegate: Connections {
+            required property var modelData
+            target: modelData?.audio ?? null
+            function onMutedChanged() {
+                root.handleMicNodeMutedChanged(modelData);
+            }
+        }
     }
 
     Connections { // Protection against sudden volume changes

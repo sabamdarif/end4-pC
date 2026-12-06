@@ -93,6 +93,10 @@ Singleton {
                 property int petCount: 0
             }
 
+            property JsonObject audio: JsonObject {
+                property bool micMuted: false
+            }
+
             property JsonObject record: JsonObject {
                 property bool enable: false
             }
