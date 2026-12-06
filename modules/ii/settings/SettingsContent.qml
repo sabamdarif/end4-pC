@@ -51,7 +51,9 @@ Item {
 
     onCurrentLeafChanged: {
         if (root.currentLeaf !== "about") return
-        if (SystemInfo.cpu === "") SystemInfo.refresh()
+        const idx = SettingsPages.leafIndex("about")
+        const aboutItem = idx >= 0 ? pagesRepeater.itemAt(idx)?.item : null
+        if (aboutItem && aboutItem.refreshInfo) aboutItem.refreshInfo()
         Updates.refresh()
     }
 

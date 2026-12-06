@@ -105,7 +105,7 @@ Follow Android Material 3 Expressive principles using `Appearance` (`modules/com
 - **Tonal elevation first**: express hierarchy with `colLayer0`..`colLayer4` (`m3surfaceContainer*`) before borders or shadows. Reserve `StyledRectangularShadow` for floating layers (`StyledPopup`, `Toolbar`, `FloatingActionButton`, `WindowDialog`).
 - **Compositor blur boundary**: only top-level shell surfaces (`colLayer0Blurred`/`colLayer1Blurred` + `BackgroundEffect.blurRegion`) and `WindowGlass` use translucency. Keep inner cards, settings rows, forms, and dialogs solid tonal surfaces, never ad-hoc frosted glass.
 - **Containment discipline**: avoid nested cards (max 2 containment levels from surface to content). Prefer `GroupedList` or `ContentSection` spacing over wrapping every item in individual boxes, and never stack modals.
-- **Stable geometry**: render borders, focus rings, and selection highlights inside fixed bounds (`outline` / `colPrimary`) so hover, focus, or error states never shift adjacent items.
+- **Stable geometry**: render borders, focus rings, and selection highlights inside fixed bounds (`outline` / `colPrimary`) so hover, focus, or error states never shift adjacent items. Reserve final card/row heights and slot counts across async loads, using `"Loading..."` text or an inline loading indicator inside those reserved bounds so page size and positions never jump when data arrives.
 
 ### Motion Physics (`Appearance.animation` & `Appearance.animationCurves`)
 
@@ -204,6 +204,9 @@ reuses it for the launcher's `settings:` search, so neither keeps its own page l
 - URL-loaded leaf pages must explicitly import `"."` to use sibling QML components.
 - The rail collapses to group icons below 900 px and closes after selecting a leaf;
   clicking a group icon reopens the rail on that group.
+- Keep page-only collectors inside the leaf page so data loads only when opened,
+  and reserve stable card/row geometry with `"Loading..."` placeholders or loading
+  indicators inside those bounds so async population never shifts the page layout.
 
 ### Niri settings synchronization
 

@@ -11,6 +11,9 @@ Item {
     property string icon: ""
     property string label: ""
     property string value: ""
+    property string subtitle: ""
+    property bool reserveSubtitleSpace: false
+    property string tooltipText: ""
     property color cardBgColor: Appearance.colors.colLayer1
     property color labelColor: Appearance.colors.colOnSurfaceVariant
     property color valueColor: Appearance.colors.colOnSurface
@@ -23,7 +26,7 @@ Item {
 
     readonly property bool interactive: root.clickAction !== null
     implicitWidth: 260
-    implicitHeight: 80
+    implicitHeight: Math.max(root.reserveSubtitleSpace ? 104 : 80, cardRow.implicitHeight + 24)
 
     RippleButton {
         anchors.fill: parent
@@ -38,6 +41,11 @@ Item {
         colRipple: Appearance.colors.colLayer1Active
         onClicked: {
             if (root.clickAction) root.clickAction();
+        }
+
+        StyledToolTip {
+            extraVisibleCondition: root.tooltipText !== ""
+            text: root.tooltipText
         }
 
         contentItem: RowLayout {
@@ -56,7 +64,7 @@ Item {
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.alignment: Qt.AlignVCenter
-                spacing: 4
+                spacing: 2
 
                 StyledText {
                     Layout.fillWidth: true
@@ -65,7 +73,7 @@ Item {
                     font.weight: Font.Medium
                     color: root.labelColor
                     elide: Text.ElideRight
-                    opacity: 0.6
+                    opacity: 0.75
                 }
 
                 StyledText {
@@ -74,8 +82,19 @@ Item {
                     font.pixelSize: Appearance.font.pixelSize.normal
                     font.weight: Font.DemiBold
                     color: root.valueColor
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 2
                     elide: Text.ElideRight
-                    animateChange: true
+                }
+
+                StyledText {
+                    visible: root.subtitle !== "" || root.reserveSubtitleSpace
+                    Layout.fillWidth: true
+                    text: root.subtitle !== "" ? root.subtitle : " "
+                    opacity: root.subtitle !== "" ? 1 : 0
+                    font.pixelSize: Appearance.font.pixelSize.smaller
+                    color: Appearance.colors.colSubtext
+                    elide: Text.ElideRight
                 }
             }
         }
