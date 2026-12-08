@@ -13,4 +13,5 @@ Rectangle {
     signal openKeepAwakeDialog()
     signal openNightLightDialog()
     signal openWifiDialog()
+    signal openScreenProjectDialog()
 }

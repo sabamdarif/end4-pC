@@ -28,6 +28,7 @@ AndroidQuickToggleButton {
     signal openKeepAwakeDialog()
     signal openNightLightDialog()
     signal openWifiDialog()
+    signal openScreenProjectDialog()
 
     onOpenMenu: {
         switch (modelData?.type) {
@@ -37,6 +38,7 @@ AndroidQuickToggleButton {
             case "mic": root.openAudioInputDialog(); break;
             case "network": root.openWifiDialog(); break;
             case "nightLight": root.openNightLightDialog(); break;
+            case "screenProject": root.openScreenProjectDialog(); break;
         }
     }
 
@@ -52,6 +54,7 @@ AndroidQuickToggleButton {
     Component { id: notifComp; NotificationToggle {} }
     Component { id: powerComp; PowerProfilesToggle {} }
     Component { id: snipComp; ScreenSnipToggle {} }
+    Component { id: projectComp; ScreenProjectToggle {} }
 
     Loader {
         id: modelLoader
@@ -70,6 +73,7 @@ AndroidQuickToggleButton {
                 case "notifications": return notifComp;
                 case "powerProfile": return powerComp;
                 case "screenSnip": return snipComp;
+                case "screenProject": return projectComp;
                 default: return null;
             }
         }

@@ -141,6 +141,57 @@ ShellRoot {
                               "modules/ii/settings/pages/network/WifiConfig.qml",
                                "modules/ii/settings/pages/network/WifiProfileEditor.qml"])
 
+    def test_screen_projection_controls_and_quick_tile(self):
+        self.load_components([
+            "modules/ii/sidebarRight/screenProject/ScreenProjectDialog.qml",
+            "modules/ii/sidebarRight/quickToggles/AndroidQuickPanel.qml",
+        ], '''
+        function check(condition, message) {
+            if (!condition) console.error("ASSERTION_FAILED", message);
+        }
+        function findItem(item, predicate) {
+            if (predicate(item)) return item;
+            for (const child of item.children || []) {
+                const found = findItem(child, predicate);
+                if (found) return found;
+            }
+            return null;
+        }
+        TestCase {
+            name: "ScreenProjectionControls"
+            when: fixtureWindow.visible
+            function test_controls() {
+                wait(100);
+                ScreenProject.outputs = [{name: "eDP-1", label: "Laptop", enabled: true},
+                    {name: "HDMI-A-1", label: "TV", enabled: false}];
+                ScreenProject.sourceName = "eDP-1";
+                ScreenProject.targetName = "HDMI-A-1";
+                wait(50);
+                const dialog = loader0.item;
+                for (const key of ["internal", "duplicate", "extend", "external"]) {
+                    const choice = fixtureWindow.findItem(dialog, item => item.modelData?.key === key);
+                    fixtureWindow.check(!!choice && choice.enabled, key + " is available with two displays");
+                }
+                ScreenProject.secondsRemaining = 15;
+                wait(20);
+                const keep = fixtureWindow.findItem(dialog, item => item.buttonText === "Keep changes");
+                fixtureWindow.check(!!keep && keep.visible, "Confirmation is in the fixed footer");
+                keep.clicked();
+                fixtureWindow.check(!ScreenProject.confirming, "Keep ends the countdown");
+                ScreenProject.outputs = [{name: "eDP-1", label: "Laptop", enabled: true}];
+                wait(20);
+                for (const key of ["duplicate", "extend", "external"]) {
+                    const choice = fixtureWindow.findItem(dialog, item => item.modelData?.key === key);
+                    fixtureWindow.check(!choice.enabled, key + " is disabled without a second display");
+                }
+                const tile = fixtureWindow.findItem(loader1.item, item => item.buttonData?.type === "screenProject");
+                fixtureWindow.check(!!tile && tile.name === "Project", "Project quick tile is registered");
+                tile.clicked();
+                fixtureWindow.check(GlobalStates.requestedSidebarDialog === "screenproject", "Tile opens the projection sheet");
+            }
+        }
+''', shell_config={"sidebar": {"quickToggles": {"android": {"toggles": [{"type": "screenProject", "size": 1}]}}}})
+
     def test_buttons_keep_hover_neutral_and_preserve_click_and_focus_feedback(self):
         output = self.load_components([
             "modules/common/widgets/RippleButton.qml",

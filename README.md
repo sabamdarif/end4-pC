@@ -177,6 +177,24 @@ and advanced properties remain intact. Rules added in Settings retain their own 
 
 ## Feature usage
 
+### Project to an external display
+
+Open **Quick Settings → Project** for Windows-style **PC screen only**, **Duplicate**,
+**Extend**, and **Second screen only** modes. On an existing Android-style toggle layout,
+click the pencil and add the **Project** tile. It is included in new layouts and the classic row.
+Select the PC and second screens when more than two displays are connected.
+
+Connect a display using HDMI, DisplayPort or USB-C. Changes are temporary and do not edit
+your niri config. Click **Keep changes** within 15 seconds or the previous enabled displays
+are restored. Extend keeps niri's existing display arrangement, scale and resolution.
+
+Duplicate uses Quickshell's built-in live screen capture, not `wl-mirror`. It preserves the
+image's aspect ratio, requests cursor capture, and uses a non-interactive layer surface so
+the projected image stays full-screen in niri's overview. It requires niri's
+`ext-image-copy-capture-v1` support and a Quickshell build with screen capture enabled.
+The mirror is cleared while the shell is locked. Choose Extend or a single-screen mode to
+stop duplication. No wireless casting or audio routing is performed.
+
 ### Desktop text widget
 
 In Settings → Desktop → Widgets, enable **Text** and choose a handwriting font,

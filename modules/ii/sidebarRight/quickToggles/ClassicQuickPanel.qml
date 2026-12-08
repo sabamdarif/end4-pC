@@ -38,5 +38,11 @@ AbstractQuickPanel {
         }
         CloudflareWarp {}
         LiveWallpaperToggle {}
+        QuickToggleButton {
+            buttonIcon: "screen_share"
+            toggled: ScreenProject.mirroring
+            onClicked: root.openScreenProjectDialog()
+            StyledToolTip { text: Translation.tr("Project") }
+        }
     }
 }

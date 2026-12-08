@@ -22,6 +22,7 @@ import qs.modules.ii.sidebarRight.iconPicker
 import qs.modules.ii.sidebarRight.keepAwake
 import qs.modules.ii.sidebarRight.drives
 import qs.modules.ii.sidebarRight.screentime
+import qs.modules.ii.sidebarRight.screenProject
 
 Item {
     id: root
@@ -44,6 +45,7 @@ Item {
     property bool showIconPickerDialog: false
     property bool showDrivesDialog: false
     property bool showScreenTimeDialog: false
+    property bool showScreenProjectDialog: false
 
     function closeDialogs() {
         showAudioOutputDialog = false;
@@ -55,6 +57,7 @@ Item {
         showIconPickerDialog = false;
         showDrivesDialog = false;
         showScreenTimeDialog = false;
+        showScreenProjectDialog = false;
     }
 
     function openDialog(shownPropertyString) {
@@ -69,6 +72,7 @@ Item {
         GlobalStates.requestedSidebarDialog = "";
         if (requested === "drives") root.openDialog("showDrivesDialog");
         else if (requested === "screentime") root.openDialog("showScreenTimeDialog");
+        else if (requested === "screenproject") root.openDialog("showScreenProjectDialog");
     }
 
     readonly property MprisPlayer activePlayer: MprisController.activePlayer
@@ -483,6 +487,11 @@ Item {
         dialog: ScreenTimeDialog {}
     }
 
+    ToggleDialog {
+        shownPropertyString: "showScreenProjectDialog"
+        dialog: ScreenProjectDialog {}
+    }
+
     component ToggleDialog: Loader {
         id: toggleDialogLoader
         required property string shownPropertyString
@@ -528,6 +537,7 @@ Item {
             function onOpenKeepAwakeDialog() { root.openDialog("showKeepAwakeDialog"); }
             function onOpenNightLightDialog() { root.openDialog("showNightLightDialog"); }
             function onOpenWifiDialog() { root.openDialog("showWifiDialog"); }
+            function onOpenScreenProjectDialog() { root.openDialog("showScreenProjectDialog"); }
         }
     }
 

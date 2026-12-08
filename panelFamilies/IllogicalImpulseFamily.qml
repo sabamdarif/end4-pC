@@ -7,12 +7,14 @@ import qs.modules.ii.bar
 import qs.modules.ii.dock
 import qs.modules.ii.screenCorners
 import qs.modules.ii.verticalBar
+import qs.modules.ii.screenProject
 
 Scope {
     // Panels with a surface on screen from the moment the shell starts.
     PanelLoader { extraCondition: !Config.options.bar.vertical; immediate: true; component: Bar {} }
     PanelLoader { extraCondition: Config.options.bar.vertical; immediate: true; component: VerticalBar {} }
     PanelLoader { component: Background {} }
+    PanelLoader { component: ScreenProject {} }
     PanelLoader { component: ScreenCorners {} }
     PanelLoader { extraCondition: Config.options.dock.enable; immediate: true; component: Dock {} }
 

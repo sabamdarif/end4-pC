@@ -708,7 +708,8 @@ Singleton {
                             { "size": 1, "type": "audio" },
                             { "size": 1, "type": "idleInhibitor" },
                             { "size": 1, "type": "colorPicker" },
-                            { "size": 2, "type": "darkMode" }
+                            { "size": 2, "type": "darkMode" },
+                            { "size": 1, "type": "screenProject" }
                         ]
                     }
                 }

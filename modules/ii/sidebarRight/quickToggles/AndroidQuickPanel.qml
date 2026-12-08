@@ -25,7 +25,7 @@ AbstractQuickPanel {
     }
     readonly property real baseCellHeight: 56
 
-    readonly property list<string> availableToggleTypes: ["network", "bluetooth", "idleInhibitor", "nightLight", "darkMode", "cloudflareWarp", "screenSnip", "colorPicker", "mic", "audio", "notifications", "powerProfile"]
+    readonly property list<string> availableToggleTypes: ["network", "bluetooth", "idleInhibitor", "nightLight", "darkMode", "cloudflareWarp", "screenSnip", "colorPicker", "mic", "audio", "notifications", "powerProfile", "screenProject"]
     readonly property int columns: Config.options.sidebar.quickToggles.android.columns
     readonly property list<var> toggles: Config.ready ? Config.options.sidebar.quickToggles.android.toggles : []
     readonly property list<var> toggleRows: toggleRowsForList(toggles)
@@ -104,6 +104,7 @@ AbstractQuickPanel {
                             onOpenKeepAwakeDialog: root.openKeepAwakeDialog()
                             onOpenNightLightDialog: root.openNightLightDialog()
                             onOpenWifiDialog: root.openWifiDialog()
+                            onOpenScreenProjectDialog: root.openScreenProjectDialog()
                         }
                     }
                 }
