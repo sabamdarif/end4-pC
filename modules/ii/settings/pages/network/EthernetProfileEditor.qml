@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Networking as QsNetworking
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
@@ -24,9 +23,6 @@ ColumnLayout {
             return NetworkExtras.ethernetDevices.find(d => d.iface === iface) ?? null;
         return NetworkExtras.ethernetDevices.find(d => d.connectionUuid === editor.uuid) ?? null;
     }
-    readonly property var nativeDev: activeDevice
-        ? (QsNetworking.Networking.devices.values.find(d => d.name === activeDevice.iface) ?? null)
-        : null
 
     property var fields: []
     property string errorText: ""
@@ -642,8 +638,8 @@ ColumnLayout {
                 }
                 DetailRow {
                     label: Translation.tr("Link speed")
-                    value: (editor.nativeDev && editor.nativeDev.linkSpeed > 0)
-                        ? Translation.tr("%1 Mb/s").arg(editor.nativeDev.linkSpeed)
+                    value: (editor.activeDevice?.linkSpeed ?? 0) > 0
+                        ? Translation.tr("%1 Mb/s").arg(editor.activeDevice.linkSpeed)
                         : ""
                     tabular: true
                 }

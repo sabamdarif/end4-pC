@@ -44,7 +44,7 @@ Singleton {
     }
 
     // ── Ethernet devices ─────────────────────────────────────────────────
-    // Each entry: {iface, state, mac, ip4, ip6, connection}
+    // Each entry: {iface, state, mac, carrier, linkSpeed, ip4, ip6, connection, ...}
     property list<var> ethernetDevices: []
 
     // ── Blocky ───────────────────────────────────────────────────────────
@@ -285,12 +285,19 @@ Singleton {
             + 'nmcli -t -f NAME,TYPE,ACTIVE,AUTOCONNECT,DEVICE,UUID connection show 2>/dev/null\n'
             + 'echo :::ETHERNET\n'
             + 'nmcli -t -f GENERAL.DEVICE,GENERAL.TYPE,GENERAL.STATE,GENERAL.HWADDR,GENERAL.CONNECTION,GENERAL.CON-UUID,WIRED-PROPERTIES.CARRIER,IP4.ADDRESS,IP4.GATEWAY,IP4.DNS,IP6.ADDRESS,IP6.GATEWAY,IP6.DNS device show 2>/dev/null\n'
+            + 'echo :::SPEEDS\n'
+            + 'for f in /sys/class/net/*/speed; do\n'
+            + '  [ -r "$f" ] || continue\n'
+            + '  dev=${f%/speed}; dev=${dev##*/}\n'
+            + '  spd=$(cat "$f" 2>/dev/null || true)\n'
+            + '  [ -n "$spd" ] && printf "%s:%s\\n" "$dev" "$spd"\n'
+            + 'done\n'
             + 'echo :::BLOCKY\n'
             + '[ -f /etc/blocky/config.yml ] && echo present || echo absent\n'
             + 'systemctl is-active blocky.service 2>/dev/null || true\n']
         stdout: StdioCollector {
             onStreamFinished: {
-                const sections = { CONNECTIONS: [], ETHERNET: [], BLOCKY: [] };
+                const sections = { CONNECTIONS: [], ETHERNET: [], SPEEDS: [], BLOCKY: [] };
                 let bucket = "";
                 for (const line of text.split("\n")) {
                     if (line.startsWith(":::")) {
@@ -329,7 +336,7 @@ Singleton {
                     if (key === "GENERAL.DEVICE") {
                         cur = {
                             iface: val, type: "", state: "", mac: "", connection: "",
-                            connectionUuid: "", carrier: false,
+                            connectionUuid: "", carrier: false, linkSpeed: 0,
                             ip4: [], ip4Gateway: "", ip4Dns: [],
                             ip6: [], ip6Gateway: "", ip6Dns: []
                         };
@@ -364,6 +371,17 @@ Singleton {
                     } else if (key.startsWith("IP6.DNS")) {
                         cur.ip6Dns.push(val);
                     }
+                }
+                const speeds = ({});
+                for (const line of sections.SPEEDS) {
+                    const i = line.indexOf(":");
+                    if (i < 0) continue;
+                    const spd = parseInt(line.slice(i + 1), 10);
+                    if (spd > 0 && spd < 10000000) speeds[line.slice(0, i)] = spd;
+                }
+                for (const d of devices) {
+                    if (d.carrier && (d.iface in speeds))
+                        d.linkSpeed = speeds[d.iface];
                 }
                 root.ethernetDevices = devices.filter(d => d.type === "ethernet");
 

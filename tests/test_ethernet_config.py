@@ -28,7 +28,7 @@ Singleton {
     property list<var> connections: [{ name: "Wired connection 1", type: "802-3-ethernet", active: true, autoconnect: true, device: "eno1", uuid: "test-uuid" }]
     property list<var> vpnConnections: []
     property list<var> ethernetConnections: connections
-    property list<var> ethernetDevices: [{ iface: "eno1", type: "ethernet", state: "connected", mac: "B4:E2:5B:78:95:D0", connection: "Wired connection 1", connectionUuid: "test-uuid", carrier: true, ip4: ["10.0.8.10/8"], ip4Gateway: "10.0.0.2", ip4Dns: ["8.8.8.8"], ip6: [], ip6Gateway: "", ip6Dns: [] }]
+    property list<var> ethernetDevices: [{ iface: "eno1", type: "ethernet", state: "connected", mac: "B4:E2:5B:78:95:D0", connection: "Wired connection 1", connectionUuid: "test-uuid", carrier: true, linkSpeed: 1000, ip4: ["10.0.8.10/8"], ip4Gateway: "10.0.0.2", ip4Dns: ["8.8.8.8"], ip6: [], ip6Gateway: "", ip6Dns: [] }]
     property string lastActionOutput: ""
     function refresh() {}
 }
@@ -263,6 +263,113 @@ ShellRoot {
             }}
         }}
 ''')
+
+    @unittest.skipUnless(shutil.which("qs"), "Quickshell is required")
+    def test_ethernet_tab_renders_link_speed_without_quickshell_networking(self):
+        for rel in (
+            "modules/ii/settings/pages/network/EthernetConfig.qml",
+            "modules/ii/settings/pages/network/EthernetProfileEditor.qml",
+        ):
+            self.assertNotIn("Quickshell.Networking", (REPOSITORY / rel).read_text())
+
+        with tempfile.TemporaryDirectory(prefix="eth-tab-") as directory:
+            root = Path(directory)
+            for name in ("modules", "scripts", "assets", "translations", "GlobalStates.qml"):
+                (root / name).symlink_to(REPOSITORY / name)
+            services = root / "services"
+            services.mkdir()
+            for service in (REPOSITORY / "services").iterdir():
+                if service.name not in ("Idle.qml", "NetworkExtras.qml"):
+                    (services / service.name).symlink_to(service)
+            (services / "Idle.qml").write_text("pragma Singleton\nimport Quickshell\nSingleton {}\n")
+            (services / "NetworkExtras.qml").write_text('''pragma Singleton
+import Quickshell
+Singleton {
+    property list<var> connections: [{ name: "Wired connection 1", type: "802-3-ethernet", active: true, autoconnect: true, device: "eno1", uuid: "test-uuid" }]
+    property list<var> vpnConnections: []
+    property list<var> wifiConnections: []
+    property list<var> ethernetConnections: connections
+    property list<var> dnsCapableConnections: connections
+    property string activeConnectionName: "Wired connection 1"
+    property list<var> ethernetDevices: [
+        { iface: "eno1", type: "ethernet", state: "connected", mac: "B4:E2:5B:78:95:D0", connection: "Wired connection 1", connectionUuid: "test-uuid", carrier: true, linkSpeed: 1000, ip4: ["10.0.8.10/8"], ip4Gateway: "10.0.0.2", ip4Dns: ["8.8.8.8"], ip6: [], ip6Gateway: "", ip6Dns: [] },
+        { iface: "enp2s0", type: "ethernet", state: "unavailable", mac: "AA:BB:CC:DD:EE:FF", connection: "", connectionUuid: "", carrier: false, linkSpeed: 0, ip4: [], ip4Gateway: "", ip4Dns: [], ip6: [], ip6Gateway: "", ip6Dns: [] }
+    ]
+    property bool blockyPresent: false
+    property bool blockyActive: false
+    property string lastActionOutput: ""
+    signal ethernetConnectionCreated(string uuid)
+    function refresh() {}
+}
+''')
+            config = root / "config"
+            (config / "qssettings").mkdir(parents=True)
+            (config / "qssettings/config.json").write_text("{}")
+            (root / "shell.qml").write_text('''import QtQuick
+import QtQuick.Window
+import Quickshell
+import qs
+import qs.modules.ii.settings
+ShellRoot {
+    Window {
+        id: win
+        visible: true
+        width: 980
+        height: 665
+        function check(cond, msg) { if (!cond) console.error("ASSERTION_FAILED", msg); }
+        function hasText(node, target) {
+            if (!node) return false;
+            if ("text" in node && node.text === target && node.visible)
+                return true;
+            for (const c of node.children || []) {
+                if (hasText(c, target)) return true;
+            }
+            return false;
+        }
+        SettingsContent {
+            id: sc
+            anchors.fill: parent
+        }
+        Timer {
+            interval: 150
+            running: true
+            onTriggered: sc.selectLeaf("ethernet")
+        }
+        Timer {
+            interval: 450
+            running: true
+            onTriggered: {
+                const page = GlobalStates.currentPageInstance;
+                win.check(!!page, "ethernet page loaded");
+                win.check(win.hasText(page, "Link speed: 1000 Mb/s"), "renders sysfs link speed");
+                win.check(win.hasText(page, "Cable unplugged"), "renders unplugged state");
+                console.log("UI_TEST_DONE");
+                Qt.quit();
+            }
+        }
+        Timer { interval: 2000; running: true; onTriggered: Qt.quit() }
+    }
+}
+''')
+            result = subprocess.run(
+                ["qs", "-p", str(root)],
+                capture_output=True,
+                text=True,
+                timeout=8,
+                env=dict(
+                    os.environ,
+                    QT_QPA_PLATFORM="offscreen",
+                    XDG_CONFIG_HOME=str(config),
+                    XDG_CACHE_HOME=str(root / "cache"),
+                    XDG_STATE_HOME=str(root / "state"),
+                    NIRI_SOCKET="",
+                ),
+            )
+            output = result.stdout + result.stderr
+            self.assertEqual(result.returncode, 0, output)
+            self.assertIn("UI_TEST_DONE", output, output)
+            for error in ("ASSERTION_FAILED", "TypeError", "ReferenceError", "Cannot assign"):
+                self.assertNotIn(error, output, output)
 
 
 if __name__ == "__main__":

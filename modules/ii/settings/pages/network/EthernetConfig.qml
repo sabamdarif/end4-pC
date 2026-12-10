@@ -1,9 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-// Aliased: Quickshell.Networking also exports a type called `Network`, which
-// would shadow the nmcli service singleton of the same name from qs.services
-import Quickshell.Networking as QsNetworking
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
@@ -83,9 +80,6 @@ ContentPage {
                     readonly property bool isFirst: index === 0
                     readonly property bool isLast: index === NetworkExtras.ethernetDevices.length - 1
                     readonly property bool isConnected: ethCard.modelData.state.startsWith("connected")
-                    // Read-only native state (Quickshell.Networking),
-                    // matched to the nmcli device by interface name
-                    readonly property var nativeDev: QsNetworking.Networking.devices.values.find(d => d.name === ethCard.modelData.iface) ?? null
                     readonly property string activeUuid: ethCard.modelData.connectionUuid || (root.profileForDevice(ethCard.modelData.iface)?.uuid ?? "")
 
                     Layout.fillWidth: true
@@ -209,9 +203,9 @@ ContentPage {
                         }
                         StyledText {
                             Layout.leftMargin: 34
-                            visible: (ethCard.nativeDev !== null && ethCard.nativeDev.linkSpeed > 0) || !ethCard.modelData.carrier
-                            text: (ethCard.nativeDev !== null && ethCard.nativeDev.linkSpeed > 0)
-                                ? Translation.tr("Link speed: %1 Mb/s").arg(ethCard.nativeDev.linkSpeed)
+                            visible: (ethCard.modelData.linkSpeed ?? 0) > 0 || !ethCard.modelData.carrier
+                            text: (ethCard.modelData.linkSpeed ?? 0) > 0
+                                ? Translation.tr("Link speed: %1 Mb/s").arg(ethCard.modelData.linkSpeed)
                                 : Translation.tr("Cable unplugged")
                             font.pixelSize: Appearance.font.pixelSize.smaller
                             tabularNums: true
