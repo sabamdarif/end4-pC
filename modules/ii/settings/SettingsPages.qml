@@ -118,7 +118,6 @@ Singleton {
             key: "privacy", name: Translation.tr("Privacy and Security"), icon: "security",
             children: [
                 { key: "lock-screen",  name: Translation.tr("Lock screen"),  icon: "lock",        component: root.page("displays/LockScreenConfig.qml") },
-                { key: "permissions",  name: Translation.tr("Permissions"),  icon: "key",         component: root.page("privacy/PermissionsConfig.qml") },
                 { key: "location",     name: Translation.tr("Location"),     icon: "location_on", component: root.page("privacy/LocationConfig.qml") },
                 { key: "firewall",     name: Translation.tr("Firewall"),     icon: "shield",      component: root.page("privacy/FirewallConfig.qml") },
             ]
