@@ -19,7 +19,15 @@ Singleton {
             return SystemClock.Minutes;
         }
     }
+    function formatWithSeconds(fmt) {
+        const base = fmt || "hh:mm";
+        if (!Config.options?.time.secondPrecision || base.includes("ss"))
+            return base;
+        return base.includes("mm") ? base.replace("mm", "mm:ss") : base;
+    }
+
     property string time: Qt.locale().toString(clock.date, Config.options?.time.format ?? "hh:mm")
+    property string timeWithSeconds: Qt.locale().toString(clock.date, formatWithSeconds(Config.options?.time.format))
     property string shortDate: Qt.locale().toString(clock.date, Config.options?.time.shortDateFormat ?? "dd/MM")
     property string date: Qt.locale().toString(clock.date, Config.options?.time.dateWithYearFormat ?? "dd/MM/yyyy")
     property string longDate: Qt.locale().toString(clock.date, Config.options?.time.dateFormat ?? "dddd, dd/MM")

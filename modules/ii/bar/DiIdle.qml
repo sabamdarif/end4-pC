@@ -332,7 +332,7 @@ Item {
         id: clockComp
         StyledText {
             Layout.alignment: Qt.AlignHCenter
-            text: DateTime.time
+            text: DateTime.timeWithSeconds
             font.family: diIdleRoot.displayFont
             font.pixelSize: Appearance.font.pixelSize.normal
             font.weight: Font.DemiBold
@@ -355,7 +355,7 @@ Item {
                 opacity: 0.75
             }
             StyledText {
-                text: DateTime.time
+                text: DateTime.timeWithSeconds
                 font.family: diIdleRoot.displayFont
                 font.pixelSize: Appearance.font.pixelSize.smaller
                 font.weight: Font.DemiBold

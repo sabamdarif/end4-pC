@@ -9,7 +9,7 @@ BarWidgetSwitcher {
     property bool borderless: Config.options.bar.borderless
     property bool showDate: Config.options.bar.verbose
     property var today: new Date()
-    readonly property string dateTimeString: DateTime.time
+    readonly property string dateTimeString: DateTime.timeWithSeconds
     readonly property bool hasAmPm: dateTimeString.toLowerCase().includes("am") || dateTimeString.toLowerCase().includes("pm")
 
     Timer {
@@ -71,7 +71,7 @@ BarWidgetSwitcher {
                 spacing: -4
 
                 Repeater {
-                    model: DateTime.time.split(/[: ]/)
+                    model: root.dateTimeString.split(/[: ]/)
                     delegate: StyledText {
                         required property string modelData
                         width: implicitWidth
@@ -123,7 +123,7 @@ BarWidgetSwitcher {
             StyledText {
                 font.pixelSize: Appearance.font.pixelSize.large
                 color: Appearance.colors.colOnLayer1
-                text: DateTime.time
+                text: root.dateTimeString
                 font.letterSpacing: -0.4
                 font.features: { "tnum": 1 }
             }
@@ -135,7 +135,7 @@ BarWidgetSwitcher {
             spacing: 4
             id: pill
 
-            property var timeParts: DateTime.time.split(/[: ]/)
+            property var timeParts: root.dateTimeString.split(/[: ]/)
             property string ampm: timeParts.find(part => /^(am|pm)$/i.test(part)) ?? ""
             property string time: timeParts.filter(part => !/^(am|pm)$/i.test(part)).join(":")
 

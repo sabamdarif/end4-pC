@@ -45,6 +45,53 @@ class DateTimeTests(unittest.TestCase):
             }
 ''')
 
+    def test_second_precision_formats_time_with_seconds(self):
+        bindings = (
+            qml_block(
+                "services/DateTime.qml",
+                "    function formatWithSeconds(fmt) {",
+                "    property string shortDate:",
+            )
+            .replace("Config.options?.time.format", "root.format")
+            .replace("Config.options?.time.secondPrecision", "root.secondPrecision")
+        )
+        run_qml(self, '''
+            property string format: "hh:mm"
+            property bool secondPrecision: false
+            QtObject {
+                id: clock
+                property date date: new Date(2026, 10, 28, 14, 5, 9)
+            }
+''' + bindings + '''
+            Timer {
+                interval: 50
+                running: true
+                onTriggered: {
+                    root.secondPrecision = false;
+                    root.format = "hh:mm";
+                    root.check(root.formatWithSeconds(root.format) === "hh:mm", "24h format unchanged when off");
+                    root.check(root.timeWithSeconds === root.time, "24h timeWithSeconds matches time when off");
+
+                    root.format = "h:mm ap";
+                    root.check(root.formatWithSeconds(root.format) === "h:mm ap", "12h format unchanged when off");
+                    root.check(root.timeWithSeconds === root.time, "12h timeWithSeconds matches time when off");
+
+                    root.secondPrecision = true;
+                    root.format = "hh:mm";
+                    root.check(root.formatWithSeconds(root.format) === "hh:mm:ss", "24h format adds seconds when on");
+                    root.check(root.timeWithSeconds === Qt.locale().toString(clock.date, "hh:mm:ss"), "24h timeWithSeconds shows seconds");
+                    root.check(root.time === Qt.locale().toString(clock.date, "hh:mm"), "24h DateTime.time keeps hh:mm");
+
+                    root.format = "h:mm ap";
+                    root.check(root.formatWithSeconds(root.format) === "h:mm:ss ap", "12h format adds seconds when on");
+                    root.check(root.timeWithSeconds === Qt.locale().toString(clock.date, "h:mm:ss ap"), "12h timeWithSeconds shows seconds");
+                    root.check(root.time === Qt.locale().toString(clock.date, "h:mm ap"), "12h DateTime.time keeps h:mm ap");
+
+                    console.log("UI_TEST_DONE");
+                }
+            }
+''')
+
 
 if __name__ == "__main__":
     unittest.main()

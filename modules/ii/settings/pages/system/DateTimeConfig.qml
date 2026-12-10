@@ -57,15 +57,7 @@ ContentPage {
                         tabularNums: true
                         font.weight: Font.Medium
                         color: Appearance.colors.colPrimary
-                        text: {
-                            const fmt = Config.options.time.format;
-                            if (Config.options.time.secondPrecision) {
-                                if (fmt === "hh:mm") return Qt.formatTime(previewCard.now, "hh:mm:ss");
-                                if (fmt === "h:mm ap") return Qt.formatTime(previewCard.now, "h:mm:ss ap");
-                                if (fmt === "h:mm AP") return Qt.formatTime(previewCard.now, "h:mm:ss AP");
-                            }
-                            return Qt.formatTime(previewCard.now, fmt);
-                        }
+                        text: Qt.formatTime(previewCard.now, DateTime.formatWithSeconds(Config.options.time.format))
                     }
                     StyledText {
                         Layout.fillWidth: true
@@ -100,8 +92,7 @@ ContentPage {
                 }
                 options: [
                     { displayName: Translation.tr("24h"), value: "hh:mm" },
-                    { displayName: Translation.tr("12h am/pm"), value: "h:mm ap" },
-                    { displayName: Translation.tr("12h AM/PM"), value: "h:mm AP" }
+                    { displayName: Translation.tr("12h am/pm"), value: "h:mm ap" }
                 ]
             }
             ConfigSwitch {
