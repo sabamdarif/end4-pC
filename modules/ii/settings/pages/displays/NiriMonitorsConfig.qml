@@ -168,6 +168,19 @@ ContentPage {
                 }
             }
 
+            ConfigSwitch {
+                buttonIcon: "location_on"
+                text: Translation.tr("Use location for sunrise and sunset")
+                description: Location.enabled
+                    ? (Location.hasCoordinates ? Translation.tr("Calculate solar transitions from your active location") : Translation.tr("Waiting for active coordinates"))
+                    : Translation.tr("Requires Location Services to be enabled")
+                enabled: Config.options.light.night.automatic && Location.enabled
+                checked: Config.options.light.night.useLocation
+                onCheckedChanged: {
+                    Config.options.light.night.useLocation = checked
+                }
+            }
+
             ConfigSlider {
                 buttonIcon: "thermostat"
                 text: Translation.tr("Temperature")

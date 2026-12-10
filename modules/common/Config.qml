@@ -494,8 +494,11 @@ Singleton {
                 }
                 property JsonObject weather: JsonObject {
                     property bool enable: false
-                    property bool enableGPS: true // gps based location
-                    property string city: "" // When 'enableGPS' is false
+                    property bool enableGPS: true // Use system Location Services when enabled
+                    property string city: "" // Fallback or selected city name
+                    property real latitude: 0 // Selected city latitude when using manual city
+                    property real longitude: 0 // Selected city longitude when using manual city
+                    property bool hasCityCoordinates: false
                     property bool useUSCS: false // Instead of metric (SI) units
                     property int fetchInterval: 10 // minutes
                 }
@@ -571,10 +574,20 @@ Singleton {
             property JsonObject light: JsonObject {
                 property JsonObject night: JsonObject {
                     property bool automatic: false
+                    property bool useLocation: false
                     property string from: "19:00" // Format: "HH:mm", 24-hour time
                     property string to: "06:30"   // Format: "HH:mm", 24-hour time
                     property int colorTemperature: 3883
                 }
+            }
+
+            property JsonObject location: JsonObject {
+                property bool enable: false
+                property string source: "auto" // "auto" (GeoClue2), "manual" (city or coordinates)
+                property string city: ""
+                property real latitude: 0
+                property real longitude: 0
+                property bool hasManualCoordinates: false
             }
 
             property JsonObject lock: JsonObject {

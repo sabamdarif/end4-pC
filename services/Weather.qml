@@ -4,27 +4,55 @@ pragma ComponentBehavior: Bound
 import Quickshell
 import Quickshell.Io
 import QtQuick
-import QtPositioning
 
 import qs.modules.common
 
 Singleton {
     id: root
 
-    // 10 minute
+    // 10 minute default
     readonly property int fetchInterval: Config.options.bar.weather.fetchInterval * 60 * 1000
     readonly property string city: Config.options.bar.weather.city
     readonly property bool useUSCS: Config.options.bar.weather.useUSCS
-    property bool gpsActive: Config.options.bar.weather.enableGPS
+    readonly property bool gpsActive: Location.enabled && Config.options.bar.weather.enableGPS
+
+    readonly property var location: ({
+        valid: Location.enabled && Location.hasCoordinates,
+        lat: Location.latitude,
+        lon: Location.longitude
+    })
+
+    property var citySearchResults: []
+    property bool citySearchBusy: false
+    property string citySearchError: ""
+    property string _pendingCityQuery: ""
 
     onUseUSCSChanged: root.getData()
     onCityChanged: root.getData()
+    onGpsActiveChanged: root.getData()
 
-    property var location: ({
-        valid: false,
-        lat: 0,
-        lon: 0
-    })
+    Connections {
+        target: Location
+        function onEnabledChanged() { root.getData() }
+        function onHasCoordinatesChanged() { root.getData() }
+        function onLatitudeChanged() { if (root.gpsActive) root.getData() }
+        function onLongitudeChanged() { if (root.gpsActive) root.getData() }
+    }
+
+    Connections {
+        target: Config.options.bar.weather
+        function onHasCityCoordinatesChanged() { root.getData() }
+        function onLatitudeChanged() { if (!root.gpsActive) root.getData() }
+        function onLongitudeChanged() { if (!root.gpsActive) root.getData() }
+    }
+
+    Connections {
+        target: Config.options.location
+        function onHasManualCoordinatesChanged() { root.getData() }
+        function onLatitudeChanged() { root.getData() }
+        function onLongitudeChanged() { root.getData() }
+        function onCityChanged() { root.getData() }
+    }
 
     property var data: ({
         uv: 0,
@@ -42,6 +70,96 @@ Singleton {
         tempFeelsLike: "",
         lastRefresh: ""
     })
+
+    function apiKey() {
+        const defaultApiKey = "8b05d62206f459e1d298cbe5844d7d87"
+        return KeyringStorage.keyringData?.apiKeys?.openweather || defaultApiKey
+    }
+
+    function selectManualCity(displayName, lat, lon) {
+        const parsedLat = Number(lat)
+        const parsedLon = Number(lon)
+        if (!isFinite(parsedLat) || !isFinite(parsedLon)) return false
+        Config.options.bar.weather.city = String(displayName ?? "").trim()
+        Config.options.bar.weather.latitude = parsedLat
+        Config.options.bar.weather.longitude = parsedLon
+        Config.options.bar.weather.hasCityCoordinates = true
+        return true
+    }
+
+    function clearManualCity() {
+        Config.options.bar.weather.city = ""
+        Config.options.bar.weather.latitude = 0
+        Config.options.bar.weather.longitude = 0
+        Config.options.bar.weather.hasCityCoordinates = false
+    }
+
+    function parseGeocodingResults(rawText) {
+        const parsed = JSON.parse(rawText)
+        if (!Array.isArray(parsed)) {
+            const msg = parsed?.message || Translation.tr("Unexpected OpenWeatherMap response")
+            throw new Error(msg)
+        }
+        const seen = new Set()
+        const results = []
+        for (const item of parsed) {
+            const name = String(item?.name ?? "").trim()
+            const state = String(item?.state ?? "").trim()
+            const country = String(item?.country ?? "").trim()
+            const lat = Number(item?.lat)
+            const lon = Number(item?.lon)
+            if (!name || !isFinite(lat) || !isFinite(lon)) continue
+            const parts = [name]
+            if (state && state !== name) parts.push(state)
+            if (country) parts.push(country)
+            const displayName = parts.join(", ")
+            const dedupeKey = `${displayName}|${lat.toFixed(2)}|${lon.toFixed(2)}`
+            if (seen.has(dedupeKey)) continue
+            seen.add(dedupeKey)
+            results.push({
+                name: name,
+                state: state,
+                country: country,
+                displayName: displayName,
+                lat: lat,
+                lon: lon
+            })
+        }
+        return results
+    }
+
+    function searchCities(query) {
+        const trimmed = String(query ?? "").trim()
+        root._pendingCityQuery = trimmed
+        if (trimmed.length < 2) {
+            citySearcher.running = false
+            root.citySearchBusy = false
+            root.citySearchError = ""
+            root.citySearchResults = []
+            return
+        }
+        const key = root.apiKey()
+        if (!key) {
+            root.citySearchBusy = false
+            root.citySearchError = Translation.tr("Missing OpenWeather API key")
+            root.citySearchResults = []
+            return
+        }
+        const url = `https://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(trimmed)}&limit=8&appid=${encodeURIComponent(key)}`
+        citySearcher.running = false
+        citySearcher.command = ["curl", "-sS", "--max-time", "10", url]
+        root.citySearchError = ""
+        root.citySearchBusy = true
+        citySearcher.running = true
+    }
+
+    function clearCitySearch() {
+        root._pendingCityQuery = ""
+        citySearcher.running = false
+        root.citySearchBusy = false
+        root.citySearchError = ""
+        root.citySearchResults = []
+    }
 
     function refineData(data) {
         let temp = {}
@@ -93,45 +211,39 @@ Singleton {
     }
 
     function getData() {
-        const defaultApiKey = "8b05d62206f459e1d298cbe5844d7d87"
-        let apiKey = KeyringStorage.keyringData?.apiKeys?.openweather || defaultApiKey
-
-        if (!apiKey || apiKey === "") {
+        const key = root.apiKey()
+        if (!key || key === "") {
             console.error("[WeatherService] Missing OpenWeather API key.")
             return
         }
 
-        let units = root.useUSCS ? "imperial" : "metric"
+        const units = root.useUSCS ? "imperial" : "metric"
         let url = "https://api.openweathermap.org/data/2.5/weather?"
 
-        if (root.gpsActive && root.location.valid) {
-            url += `lat=${root.location.lat}&lon=${root.location.lon}`
+        if (root.gpsActive && Location.hasCoordinates) {
+            url += `lat=${Location.latitude}&lon=${Location.longitude}`
+        } else if (Config.options.location.hasManualCoordinates) {
+            url += `lat=${Config.options.location.latitude}&lon=${Config.options.location.longitude}`
+        } else if (Config.options.bar.weather.hasCityCoordinates) {
+            url += `lat=${Config.options.bar.weather.latitude}&lon=${Config.options.bar.weather.longitude}`
+        } else if (Config.options.location.city.trim().length > 0) {
+            url += `q=${encodeURIComponent(Config.options.location.city.trim())}`
+        } else if (root.city.trim().length > 0) {
+            url += `q=${encodeURIComponent(root.city.trim())}`
         } else {
-            url += `q=${formatCityName(root.city)}`
+            return
         }
 
-        url += `&units=${units}`
-        url += `&appid=${apiKey}`
+        url += `&units=${units}&appid=${encodeURIComponent(key)}`
 
-        let command = `curl -s "${url}"`
-
-        fetcher.command[2] = command
+        fetcher.running = false
+        fetcher.command = ["curl", "-sS", "--max-time", "15", url]
         fetcher.running = true
-    }
-
-    function formatCityName(cityName) {
-        return cityName.trim().split(/\s+/).join('+')
-    }
-
-    Component.onCompleted: {
-        if (!root.gpsActive) return
-        console.info("[WeatherService] Starting GPS service.")
-        positionSource.start()
     }
 
     Process {
         id: fetcher
-        command: ["bash", "-c", ""]
+        command: ["curl", "-sS", ""]
         stdout: StdioCollector {
             onStreamFinished: {
                 if (text.length === 0)
@@ -153,37 +265,46 @@ Singleton {
         }
     }
 
-    PositionSource {
-        id: positionSource
-        updateInterval: root.fetchInterval
-
-        onPositionChanged: {
-            if (position.latitudeValid && position.longitudeValid) {
-                root.location.lat = position.coordinate.latitude
-                root.location.lon = position.coordinate.longitude
-                root.location.valid = true
-                root.getData()
-            } else {
-                root.gpsActive = root.location.valid ? true : false
-                console.error("[WeatherService] Failed to get GPS location.")
+    Process {
+        id: citySearcher
+        command: ["curl", "-sS", ""]
+        property string stderrText: ""
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.citySearchBusy = false
+                if (text.length === 0) {
+                    root.citySearchError = Translation.tr("Could not reach OpenWeatherMap")
+                    root.citySearchResults = []
+                    return
+                }
+                try {
+                    root.citySearchResults = root.parseGeocodingResults(text)
+                    root.citySearchError = ""
+                } catch (e) {
+                    root.citySearchError = e.message || Translation.tr("Could not parse OpenWeatherMap results")
+                    root.citySearchResults = []
+                }
             }
         }
-
-        onValidityChanged: {
-            if (!positionSource.valid) {
-                positionSource.stop()
-                root.location.valid = false
-                root.gpsActive = false
-                console.error("[WeatherService] Could not acquire valid GPS backend.")
+        stderr: StdioCollector {
+            onStreamFinished: {
+                citySearcher.stderrText = text.trim()
+            }
+        }
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode !== 0) {
+                root.citySearchBusy = false
+                root.citySearchResults = []
+                root.citySearchError = citySearcher.stderrText || Translation.tr("City search failed")
             }
         }
     }
 
     Timer {
-        running: !root.gpsActive
+        running: true
         repeat: true
         interval: root.fetchInterval
-        triggeredOnStart: !root.gpsActive
+        triggeredOnStart: true
         onTriggered: root.getData()
     }
 }

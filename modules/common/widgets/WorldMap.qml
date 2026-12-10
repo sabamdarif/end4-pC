@@ -50,15 +50,31 @@ Item {
         return bestCoords ? { lat: bestCoords.lat, lon: bestCoords.lon, name: bestName } : null
     }
 
-    readonly property bool gpsFixValid: Weather.gpsActive && Weather.location.valid
-        && !(Weather.location.lat === 0 && Weather.location.lon === 0)
+    property bool useWeatherFallback: true
+
+    readonly property bool gpsFixValid: Location.enabled && Location.hasCoordinates
+        && !(Location.latitude === 0 && Location.longitude === 0)
 
     readonly property var gpsSnapped: root.gpsFixValid
-        ? root.nearestCity(Weather.location.lat, Weather.location.lon)
+        ? ({
+            lat: Location.latitude,
+            lon: Location.longitude,
+            name: Location.detectedCity.length > 0
+                ? Location.detectedCity
+                : (root.nearestCity(Location.latitude, Location.longitude)?.name ?? "")
+        })
         : null
 
-    readonly property var cityFallback: findCityCoords(Config.options.bar.weather.city)
-    readonly property var markerCoords: root.gpsFixValid ? root.gpsSnapped : root.cityFallback
+    readonly property var weatherCityCoords: root.useWeatherFallback
+        ? ((Config.options.location.hasManualCoordinates
+            && !(Config.options.location.latitude === 0 && Config.options.location.longitude === 0))
+            ? ({ lat: Config.options.location.latitude, lon: Config.options.location.longitude, name: Config.options.location.city })
+            : ((Config.options.bar.weather.hasCityCoordinates
+                && !(Config.options.bar.weather.latitude === 0 && Config.options.bar.weather.longitude === 0))
+                ? ({ lat: Config.options.bar.weather.latitude, lon: Config.options.bar.weather.longitude, name: Config.options.bar.weather.city })
+                : findCityCoords(Config.options.location.city || Config.options.bar.weather.city)))
+        : null
+    readonly property var markerCoords: root.gpsFixValid ? root.gpsSnapped : root.weatherCityCoords
     readonly property bool hasMarker: root.markerCoords !== null
         && isFinite(root.markerCoords.lat) && isFinite(root.markerCoords.lon)
         && root.width > 0 && root.height > 0

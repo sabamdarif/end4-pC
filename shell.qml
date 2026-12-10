@@ -18,6 +18,7 @@ ShellRoot {
 
     Component.onCompleted: {
         MaterialThemeLoader.reapplyTheme()
+        Location.load()
         Wlsunset.load()
         ConflictKiller.load()
         Cliphist.refresh()

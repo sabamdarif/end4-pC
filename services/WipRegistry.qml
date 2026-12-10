@@ -7,7 +7,7 @@ Singleton {
 
     // Feature ID -> isWip flag (true: placeholder under overlay, false: live feature)
     readonly property var flags: ({
-        "location": true,
+        "location": false,
         "firewall": true,
         "ethernet_config": false,
         "hidden_wifi": true,

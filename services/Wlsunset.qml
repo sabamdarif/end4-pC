@@ -17,6 +17,8 @@ Singleton {
     property string from: Config.options?.light?.night?.from ?? "19:00" 
     property string to: Config.options?.light?.night?.to ?? "06:30"
     property bool automatic: Config.options?.light?.night?.automatic ?? true
+    property bool useLocation: Config.options?.light?.night?.useLocation ?? false
+    readonly property bool locationSolarActive: root.automatic && root.useLocation && Location.enabled && Location.hasCoordinates
     property int colorTemperature: Config.options?.light?.night?.colorTemperature ?? 5000
     property int gamma: 100
     property bool shouldBeOn
@@ -32,6 +34,21 @@ Singleton {
 
     onClockMinuteChanged: reEvaluate()
     onAutomaticChanged: reEvaluate()
+    onUseLocationChanged: reEvaluate()
+    onLocationSolarActiveChanged: {
+        if (root.temperatureActive) root.apply();
+        else reEvaluate();
+    }
+
+    Connections {
+        target: Location
+        function onLatitudeChanged() {
+            if (root.locationSolarActive && root.temperatureActive) root.apply();
+        }
+        function onLongitudeChanged() {
+            if (root.locationSolarActive && root.temperatureActive) root.apply();
+        }
+    }
 
     Connections {
         target: Persistent
@@ -72,7 +89,10 @@ Singleton {
             return;
         }
 
-        if (root.automatic) {
+        if (root.locationSolarActive) {
+            if (!root.temperatureActive)
+                root.enableTemperature();
+        } else if (root.automatic) {
             if (root.shouldBeOn) {
                 root.enableTemperature();
             } else {
@@ -87,7 +107,12 @@ Singleton {
         const gammaFloat = (root.gamma / 100).toFixed(2);
 
         if (root.temperatureActive) {
-            if (root.automatic) {
+            if (root.locationSolarActive) {
+                const lat = Number(Location.latitude).toFixed(4);
+                const lon = Number(Location.longitude).toFixed(4);
+                const cmd = `pkill -x wlsunset 2>/dev/null; exec wlsunset -t ${root.colorTemperature} -T 6500 -l ${lat} -L ${lon} -g ${gammaFloat}`;
+                Quickshell.execDetached(["bash", "-c", cmd]);
+            } else if (root.automatic) {
                 const cmd = `pkill -x wlsunset 2>/dev/null; exec wlsunset -t ${root.colorTemperature} -T 6500 -s ${root.from} -S ${root.to} -g ${gammaFloat}`;
                 Quickshell.execDetached(["bash", "-c", cmd]);
             } else {
