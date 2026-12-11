@@ -1074,6 +1074,10 @@ animations { slowdown 0.75; }''')
             (fake_home / ".icons/SymlinkedCursor").symlink_to(target)
             (sys_share / "icons/SystemXdgCursor/cursors").mkdir(parents=True)
             (sys_share / "icons/default/cursors").mkdir(parents=True)
+            (sys_share / "themes/Emacs/gtk-3.0").mkdir(parents=True)
+            (sys_share / "themes/Emacs/gtk-3.0/gtk-keys.css").write_text("")
+            (sys_share / "themes/RealGtkTheme/gtk-3.0").mkdir(parents=True)
+            (sys_share / "themes/RealGtkTheme/gtk-3.0/gtk.css").write_text("")
 
             delayed_theme = fake_home / ".icons/NewlyInstalledCursor/cursors"
 
@@ -1102,10 +1106,19 @@ animations { slowdown 0.75; }''')
                     onTriggered: {
                         const themes = Array.from(SystemTheming.cursorThemes);
                         const icons = Array.from(SystemTheming.iconThemes);
+                        const gtks = Array.from(SystemTheming.gtkThemes);
                         if (fixtureWindow.stage === 0 && NiriConfig.ready && themes.includes("LocalDotCursor")) {
                             fixtureWindow.check(icons.includes("RealIconTheme"), "real icon theme with Directories= is listed");
                             fixtureWindow.check(!icons.includes("LocalDotCursor"), "cursor-only theme is excluded from iconThemes");
                             fixtureWindow.check(!icons.includes("SystemXdgCursor"), "cursor-only theme without index.theme is excluded from iconThemes");
+                            fixtureWindow.check(gtks.includes("RealGtkTheme"), "real GTK theme is listed");
+                            fixtureWindow.check(!gtks.includes("Emacs"), "key-only theme Emacs is excluded from gtkThemes");
+                            const gtkRow = fixtureWindow.findCombo(loader0.item, "GTK theme");
+                            fixtureWindow.check(!!gtkRow, "GTK theme combo row exists");
+                            fixtureWindow.check(gtkRow.model[0].value === "default" && gtkRow.model[0].displayName === "Default",
+                                "Default matugen entry is first in GTK theme combo");
+                            fixtureWindow.check(gtkRow.model[1].value === "Adwaita" && gtkRow.model[1].displayName === "Adwaita",
+                                "Adwaita entry appears in GTK theme combo");
                             fixtureWindow.check(themes.includes("Xdg Space Cursor"), "xdg data home cursor with spaces is listed");
                             fixtureWindow.check(themes.includes("SymlinkedCursor"), "symlinked local cursor is listed");
                             fixtureWindow.check(themes.includes("SystemXdgCursor"), "XDG_DATA_DIRS cursor is listed");
@@ -1154,3 +1167,60 @@ animations { slowdown 0.75; }''')
                 },
             )
             self.assertIn("CURSOR_TEST_DONE", output)
+
+    def test_set_gtk_theme_script_handles_default_adwaita_and_custom(self):
+        with tempfile.TemporaryDirectory(prefix="gtk-theme-script-") as tmp:
+            root = Path(tmp)
+            fake_home = root / "home"
+            config_home = root / "config"
+            fake_bin = root / "bin"
+            (fake_home).mkdir()
+            (config_home / "gtk-3.0").mkdir(parents=True)
+            (config_home / "gtk-4.0").mkdir(parents=True)
+            fake_bin.mkdir()
+
+            gsettings_log = root / "gsettings.log"
+            gsettings_bin = fake_bin / "gsettings"
+            gsettings_bin.write_text(f'''#!/usr/bin/env bash
+if [[ "$1" == "get" && "$3" == "color-scheme" ]]; then
+    echo "'prefer-dark'"
+    exit 0
+fi
+printf '%s\\n' "$*" >> "{gsettings_log}"
+''')
+            gsettings_bin.chmod(0o755)
+
+            env = dict(
+                os.environ,
+                HOME=str(fake_home),
+                XDG_CONFIG_HOME=str(config_home),
+                XDG_DATA_HOME=str(root / "data"),
+                PATH=f"{fake_bin}:{os.environ.get('PATH', '')}",
+            )
+
+            matugen_css = "/*\n * GTK Main stylesheet\n * Generated with Matugen\n */\n@import \"colors.css\";\n"
+            custom_css = "/* user custom css */\n"
+            (config_home / "gtk-3.0/gtk.css").write_text(matugen_css)
+            (config_home / "gtk-4.0/gtk.css").write_text(custom_css)
+
+            script = REPOSITORY / "scripts/theming/set-gtk-theme.sh"
+            subprocess.run(["bash", str(script), "default"], check=True, env=env)
+            self.assertTrue((config_home / "gtk-3.0/gtk.css").exists())
+            gtk3_ini = (config_home / "gtk-3.0/settings.ini").read_text()
+            self.assertIn("gtk-theme-name=Adwaita", gtk3_ini)
+            self.assertIn("gtk-application-prefer-dark-theme=1", gtk3_ini)
+
+            subprocess.run(["bash", str(script), "Adwaita"], check=True, env=env)
+            self.assertFalse((config_home / "gtk-3.0/gtk.css").exists())
+            self.assertTrue((config_home / "gtk-4.0/gtk.css").exists())
+            gtk4_ini = (config_home / "gtk-4.0/settings.ini").read_text()
+            self.assertIn("gtk-theme-name=Adwaita", gtk4_ini)
+            self.assertIn("gtk-application-prefer-dark-theme=1", gtk4_ini)
+
+            subprocess.run(["bash", str(script), "cachyos-nord"], check=True, env=env)
+            self.assertIn("gtk-theme-name=cachyos-nord", (config_home / "gtk-3.0/settings.ini").read_text())
+            self.assertIn('gtk-theme-name="cachyos-nord"', (fake_home / ".gtkrc-2.0").read_text())
+
+            (root / "data/themes/adw-gtk3-dark").mkdir(parents=True)
+            subprocess.run(["bash", str(script), "default"], check=True, env=env)
+            self.assertIn("gtk-theme-name=adw-gtk3-dark", (config_home / "gtk-3.0/settings.ini").read_text())

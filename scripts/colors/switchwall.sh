@@ -21,18 +21,20 @@ run_in_terminal() {
 
 pre_process() {
     local mode_flag="$1"
-    local theme="adw-gtk3"
     if [[ "$mode_flag" == "dark" ]]; then
         gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
-        theme="adw-gtk3-dark"
     elif [[ "$mode_flag" == "light" ]]; then
         gsettings set org.gnome.desktop.interface color-scheme 'prefer-light'
     fi
-    if [[ ! -d "/usr/share/themes/$theme" && ! -d "${XDG_DATA_HOME:-$HOME/.local/share}/themes/$theme" && ! -d "$HOME/.themes/$theme" ]]; then
-        theme="Adwaita"
-        [[ "$mode_flag" == "dark" ]] && theme="Adwaita-dark"
+
+    local gtk_theme="default"
+    if [[ -f "$SHELL_CONFIG_FILE" ]]; then
+        gtk_theme=$(jq -r '.appearance.gtkTheme // "default"' "$SHELL_CONFIG_FILE" 2>/dev/null || echo "default")
+        [[ -z "$gtk_theme" || "$gtk_theme" == "null" ]] && gtk_theme="default"
     fi
-    bash "$SCRIPT_DIR/../theming/set-gtk-theme.sh" "$theme"
+    if [[ "$gtk_theme" == "default" || "$gtk_theme" == "Adwaita" ]]; then
+        bash "$SCRIPT_DIR/../theming/set-gtk-theme.sh" "$gtk_theme"
+    fi
 
     if [ ! -d "$CACHE_DIR"/user/generated ]; then
         mkdir -p "$CACHE_DIR"/user/generated

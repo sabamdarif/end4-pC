@@ -35,7 +35,10 @@ ContentPage {
             ConfigComboBox {
                 buttonIcon: "brush"
                 text: Translation.tr("GTK theme")
-                model: SystemTheming.gtkThemes.map(t => ({ displayName: t, value: t }))
+                model: [
+                    { displayName: Translation.tr("Default"), value: "default" },
+                    { displayName: "Adwaita", value: "Adwaita" },
+                ].concat(SystemTheming.gtkThemes.map(t => ({ displayName: t, value: t })))
                 currentValue: SystemTheming.currentGtkTheme
                 onSelected: newValue => SystemTheming.applyGtkTheme(newValue)
             }

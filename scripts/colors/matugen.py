@@ -215,6 +215,10 @@ def template_enabled(name, template, preferences, lock):
     if name in appearance.get("matugenDisabled", []):
         return False
     output = template.get("output_path", "")
+    gtk_theme = appearance.get("gtkTheme", "default") or "default"
+    if gtk_theme != "default" and (name in ("gtk3", "gtk3-css", "gtk4", "gtk4-css", "gtk4-dark")
+                                   or "/gtk-3.0/" in output or "/gtk-4.0/" in output):
+        return False
     if name in TERMINALS or "/terminal/" in output:
         return theming.get("enableTerminal", True)
     if name in QT:

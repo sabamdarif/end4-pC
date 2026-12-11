@@ -101,6 +101,10 @@ class MatugenConfigTests(MatugenFixture):
         self.assertTrue(matugen.template_enabled("quickshell", {}, preferences, False))
         for name in ("quickshell", "kitty", "gtk4", "custom"):
             self.assertEqual(matugen.template_enabled(name, {}, preferences, True), name == "quickshell")
+        gtk_override = {"appearance": {"gtkTheme": "Adwaita"}}
+        for name in ("gtk3", "gtk3-css", "gtk4", "gtk4-css", "gtk4-dark"):
+            self.assertFalse(matugen.template_enabled(name, {}, gtk_override, False), name)
+        self.assertTrue(matugen.template_enabled("quickshell", {}, gtk_override, False))
 
     def test_invalid_config_is_preserved(self):
         self.config.write_text("[config\ninvalid")

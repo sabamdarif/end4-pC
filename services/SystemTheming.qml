@@ -57,8 +57,23 @@ Singleton {
     }
 
     function applyGtkTheme(theme) {
-        root.currentGtkTheme = theme
-        Quickshell.execDetached(["bash", `${root.scriptDir}/set-gtk-theme.sh`, theme])
+        const target = theme || "default"
+        root.currentGtkTheme = target
+        if (Config.options.appearance && "gtkTheme" in Config.options.appearance)
+            Config.options.appearance.gtkTheme = target
+        Quickshell.execDetached(["bash", `${root.scriptDir}/set-gtk-theme.sh`, target])
+        if (target === "default")
+            gtkMatugenApplyTimer.restart()
+    }
+
+    Timer {
+        id: gtkMatugenApplyTimer
+        interval: (Config.readWriteDelay ?? 50) + 30
+        repeat: false
+        onTriggered: {
+            if (Directories.wallpaperSwitchScriptPath)
+                Quickshell.execDetached(["bash", Directories.wallpaperSwitchScriptPath, "--noswitch"])
+        }
     }
 
     // Writes every cursor sink: gsettings + ~/.icons/default + niri (qssettings/shell.kdl)
@@ -170,7 +185,13 @@ Singleton {
             fi
             echo :::GTK
             if (( \${#theme_dirs[@]} )); then
-                find -L "\${theme_dirs[@]}" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | awk -F/ '{print \$NF}' | sort -u
+                while IFS= read -r d; do
+                    name="\${d##*/}"
+                    [[ "\$name" == "default" || "\$name" == "Default" || "\$name" == "Adwaita" || "\$name" == "Adwaita-dark" ]] && continue
+                    if [[ -f "\$d/gtk-3.0/gtk.css" || -f "\$d/gtk-3.20/gtk.css" || -f "\$d/gtk-4.0/gtk.css" || -f "\$d/gtk-2.0/gtkrc" ]]; then
+                        printf '%s\\n' "\$name"
+                    fi
+                done < <(find -L "\${theme_dirs[@]}" -mindepth 1 -maxdepth 1 -type d 2>/dev/null) | sort -u
             fi
             echo :::CURSOR
             if (( \${#icon_dirs[@]} )); then
@@ -181,6 +202,12 @@ Singleton {
             (gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null || echo) | tr -d "'"
             (gsettings get org.gnome.desktop.interface cursor-theme 2>/dev/null || echo) | tr -d "'"
             gsettings get org.gnome.desktop.interface cursor-size 2>/dev/null || echo 24
+            cfg="\${XDG_CONFIG_HOME:-\$HOME/.config}"
+            if grep -qs "Generated with Matugen" "\$cfg/gtk-3.0/gtk.css" "\$cfg/gtk-4.0/gtk.css" 2>/dev/null; then
+                echo 1
+            else
+                echo 0
+            fi
             echo :::QT_ICON
             cfg="\${XDG_CONFIG_HOME:-\$HOME/.config}"
             (grep -m1 '^icon_theme=' "\$cfg/qt6ct/qt6ct.conf" 2>/dev/null | cut -d= -f2-) || true
@@ -208,7 +235,18 @@ Singleton {
                 if (JSON.stringify(nextCursors) !== JSON.stringify(Array.from(root.cursorThemes)))
                     root.cursorThemes = nextCursors
                 root.currentIconTheme = data.CURRENT[0] ?? ""
-                root.currentGtkTheme = data.CURRENT[1] ?? ""
+                const rawGtk = data.CURRENT[1] ?? ""
+                const gtkMatugen = data.CURRENT[4] === "1"
+                const configuredGtk = Config.options.appearance?.gtkTheme ?? "default"
+                if (rawGtk === "" || rawGtk === "Default" || rawGtk === "Emacs") {
+                    root.currentGtkTheme = "default"
+                } else if (rawGtk === "adw-gtk3" || rawGtk === "adw-gtk3-dark") {
+                    root.currentGtkTheme = gtkMatugen ? "default" : rawGtk
+                } else if (rawGtk === "Adwaita" || rawGtk === "Adwaita-dark") {
+                    root.currentGtkTheme = (gtkMatugen && configuredGtk !== "Adwaita") ? "default" : "Adwaita"
+                } else {
+                    root.currentGtkTheme = rawGtk
+                }
                 root.currentCursorTheme = data.CURRENT[2] ?? ""
                 root.currentCursorSize = parseInt(data.CURRENT[3]) || 24
                 const qt6Icon = data.QT_ICON[0] ?? ""

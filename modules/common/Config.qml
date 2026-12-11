@@ -113,6 +113,7 @@ Singleton {
                 }
                 // User template names excluded from the Matugen invocation.
                 property list<string> matugenDisabled: ["waybar", "swaync", "swayosd", "swaylock"]
+                property string gtkTheme: "default"
                 property JsonObject palette: JsonObject {
                     property string type: "scheme-neutral" // Auto uses Matugen's scheme-smart.
                     property string accentColor: ""
