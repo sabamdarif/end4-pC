@@ -22,6 +22,7 @@ Singleton {
 
     property list<var> matugenTemplates: []
     property bool templateRefreshPending: false
+    property bool scanPending: false
 
     function load() {}
 
@@ -45,7 +46,8 @@ Singleton {
     }
 
     function refresh() {
-        scanProc.running = true
+        if (scanProc.running) root.scanPending = true
+        else scanProc.running = true
         root.refreshTemplates()
     }
 
@@ -123,13 +125,57 @@ Singleton {
     Process {
         id: scanProc
         running: true
+        onExited: {
+            if (root.scanPending) {
+                root.scanPending = false
+                scanProc.running = true
+            }
+        }
         command: ["bash", "-c", `
+            data_home="\${XDG_DATA_HOME:-\$HOME/.local/share}"
+            icon_dirs=()
+            theme_dirs=()
+            declare -A seen_icon=() seen_theme=()
+            IFS=: read -ra xdg_data <<< "\${XDG_DATA_DIRS:-}"
+            add_dir() {
+                local d="\$1" kind="\$2" real
+                [[ -d "\$d" ]] || return 0
+                real="\$(readlink -f "\$d" 2>/dev/null || printf '%s' "\$d")"
+                if [[ "\$kind" == "icon" ]]; then
+                    [[ -n "\${seen_icon[\$real]+x}" ]] && return 0
+                    seen_icon["\$real"]=1
+                    icon_dirs+=("\$real")
+                else
+                    [[ -n "\${seen_theme[\$real]+x}" ]] && return 0
+                    seen_theme["\$real"]=1
+                    theme_dirs+=("\$real")
+                fi
+            }
+            for base in /usr/share /usr/local/share "\${xdg_data[@]}" "\$data_home"; do
+                [[ -n "\$base" ]] || continue
+                add_dir "\$base/icons" icon
+                add_dir "\$base/themes" theme
+            done
+            add_dir "\$HOME/.icons" icon
+            add_dir "\$HOME/.local/share/icons" icon
+            add_dir "\$HOME/.themes" theme
+            add_dir "\$HOME/.local/share/themes" theme
             echo :::ICON
-            find /usr/share/icons "$HOME/.local/share/icons" "$HOME/.icons" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | xargs -r -n1 basename | sort -u | grep -Evx 'hicolor|default'
+            if (( \${#icon_dirs[@]} )); then
+                while IFS= read -r d; do
+                    name="\${d##*/}"
+                    [[ "\$name" == "hicolor" || "\$name" == "default" ]] && continue
+                    [[ -f "\$d/index.theme" ]] && grep -qE '^[[:space:]]*Directories[[:space:]]*=.+' "\$d/index.theme" 2>/dev/null && printf '%s\\n' "\$name"
+                done < <(find -L "\${icon_dirs[@]}" -mindepth 1 -maxdepth 1 -type d 2>/dev/null) | sort -u
+            fi
             echo :::GTK
-            find /usr/share/themes "$HOME/.themes" "$HOME/.local/share/themes" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | xargs -r -n1 basename | sort -u
+            if (( \${#theme_dirs[@]} )); then
+                find -L "\${theme_dirs[@]}" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | awk -F/ '{print \$NF}' | sort -u
+            fi
             echo :::CURSOR
-            find /usr/share/icons "$HOME/.local/share/icons" "$HOME/.icons" -mindepth 2 -maxdepth 2 -type d -name cursors 2>/dev/null | sed 's|/cursors$||' | xargs -r -n1 basename | sort -u
+            if (( \${#icon_dirs[@]} )); then
+                find -L "\${icon_dirs[@]}" -mindepth 2 -maxdepth 2 -type d -name cursors 2>/dev/null | awk -F/ '{print \$(NF-1)}' | grep -Evx 'default' | sort -u
+            fi
             echo :::CURRENT
             (gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null || echo) | tr -d "'"
             (gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null || echo) | tr -d "'"
@@ -137,8 +183,8 @@ Singleton {
             gsettings get org.gnome.desktop.interface cursor-size 2>/dev/null || echo 24
             echo :::QT_ICON
             cfg="\${XDG_CONFIG_HOME:-\$HOME/.config}"
-            (grep -m1 '^icon_theme=' "$cfg/qt6ct/qt6ct.conf" 2>/dev/null | cut -d= -f2-) || true
-            (grep -m1 '^icon_theme=' "$cfg/qt5ct/qt5ct.conf" 2>/dev/null | cut -d= -f2-) || true
+            (grep -m1 '^icon_theme=' "\$cfg/qt6ct/qt6ct.conf" 2>/dev/null | cut -d= -f2-) || true
+            (grep -m1 '^icon_theme=' "\$cfg/qt5ct/qt5ct.conf" 2>/dev/null | cut -d= -f2-) || true
         `]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -152,9 +198,15 @@ Singleton {
                     }
                     if (bucket && bucket in data) data[bucket].push(line)
                 }
-                root.iconThemes = data.ICON.filter(l => l !== "")
-                root.gtkThemes = data.GTK.filter(l => l !== "")
-                root.cursorThemes = data.CURSOR.filter(l => l !== "")
+                const nextIcons = data.ICON.filter(l => l !== "")
+                const nextGtk = data.GTK.filter(l => l !== "")
+                const nextCursors = data.CURSOR.filter(l => l !== "")
+                if (JSON.stringify(nextIcons) !== JSON.stringify(Array.from(root.iconThemes)))
+                    root.iconThemes = nextIcons
+                if (JSON.stringify(nextGtk) !== JSON.stringify(Array.from(root.gtkThemes)))
+                    root.gtkThemes = nextGtk
+                if (JSON.stringify(nextCursors) !== JSON.stringify(Array.from(root.cursorThemes)))
+                    root.cursorThemes = nextCursors
                 root.currentIconTheme = data.CURRENT[0] ?? ""
                 root.currentGtkTheme = data.CURRENT[1] ?? ""
                 root.currentCursorTheme = data.CURRENT[2] ?? ""

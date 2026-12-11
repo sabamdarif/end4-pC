@@ -22,6 +22,29 @@ RowLayout {
 
     signal selected(var newValue)
 
+    function resolvedIndex() {
+        if (!root.model) return 0;
+        const index = root.model.findIndex(item => {
+            if (typeof item === "object" && item !== null) {
+                return item.value === root.currentValue;
+            }
+            return item === root.currentValue;
+        });
+        return index !== -1 ? index : 0;
+    }
+
+    function syncComboIndex() {
+        if (comboLoader.item) comboLoader.item.currentIndex = root.resolvedIndex();
+    }
+
+    function activateIndex(index) {
+        const item = root.model?.[index];
+        const val = (typeof item === "object" && item !== null && item.value !== undefined) ? item.value : item;
+        root.selected(val);
+    }
+
+    onCurrentValueChanged: root.syncComboIndex()
+
     spacing: 10
     Layout.leftMargin: 8
     Layout.rightMargin: 8
@@ -58,6 +81,14 @@ RowLayout {
         Layout.preferredWidth: root.fieldWidth
         Layout.alignment: Qt.AlignVCenter
         sourceComponent: root.searchable ? searchComboComponent : regularComboComponent
+        onLoaded: root.syncComboIndex()
+    }
+
+    Connections {
+        target: comboLoader.item
+        function onModelChanged() {
+            root.syncComboIndex();
+        }
     }
 
     Component {
@@ -66,23 +97,7 @@ RowLayout {
             enabled: root.enabled
             textRole: root.textRole
             model: root.model
-
-            currentIndex: {
-                if (!root.model) return 0;
-                const index = root.model.findIndex(item => {
-                    if (typeof item === "object" && item !== null) {
-                        return item.value === root.currentValue;
-                    }
-                    return item === root.currentValue;
-                });
-                return index !== -1 ? index : 0;
-            }
-
-            onActivated: index => {
-                const item = model[index];
-                const val = (typeof item === "object" && item !== null && item.value !== undefined) ? item.value : item;
-                root.selected(val);
-            }
+            onActivated: index => root.activateIndex(index)
         }
     }
 
@@ -93,23 +108,7 @@ RowLayout {
             textRole: root.textRole
             model: root.model
             previewFont: root.previewFont
-
-            currentIndex: {
-                if (!root.model) return 0;
-                const index = root.model.findIndex(item => {
-                    if (typeof item === "object" && item !== null) {
-                        return item.value === root.currentValue;
-                    }
-                    return item === root.currentValue;
-                });
-                return index !== -1 ? index : 0;
-            }
-
-            onActivated: index => {
-                const item = model[index];
-                const val = (typeof item === "object" && item !== null && item.value !== undefined) ? item.value : item;
-                root.selected(val);
-            }
+            onActivated: index => root.activateIndex(index)
         }
     }
 }

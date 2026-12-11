@@ -8,6 +8,17 @@ import qs.modules.common.widgets
 ContentPage {
     id: page
 
+    Component.onCompleted: SystemTheming.refresh()
+    onVisibleChanged: if (visible) SystemTheming.refresh()
+
+    Connections {
+        target: page.Window.window
+        function onActiveChanged() {
+            if (page.visible && page.Window.window?.active)
+                SystemTheming.refresh()
+        }
+    }
+
     ContentSection {
         icon: "palette"
         title: Translation.tr("Icons & App Themes")

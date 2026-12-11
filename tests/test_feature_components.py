@@ -14,7 +14,7 @@ REPOSITORY = Path(__file__).resolve().parents[1]
 
 @unittest.skipUnless(shutil.which("qs"), "Quickshell is required")
 class FeatureComponentTests(unittest.TestCase):
-    def load_components(self, paths, interaction="", niri_config="", shell_config=None):
+    def load_components(self, paths, interaction="", niri_config="", shell_config=None, env=None):
         with tempfile.TemporaryDirectory(prefix="feature-qml-") as directory:
             root = Path(directory)
             for name in ("modules", "scripts", "assets", "translations", "GlobalStates.qml"):
@@ -125,7 +125,7 @@ ShellRoot {
                                     timeout=10, env=dict(os.environ, QT_QPA_PLATFORM="offscreen",
                                     XDG_CONFIG_HOME=str(config), XDG_CACHE_HOME=str(root / "cache"),
                                     XDG_STATE_HOME=str(root / "state"),
-                                    NIRI_SOCKET=""))
+                                    NIRI_SOCKET="", **(env or {})))
             output = re.sub(r"\x1b\[[0-9;]*m", "", result.stdout + result.stderr)
             output = "\n".join(line for line in output.splitlines() if "@modules/common/widgets/GroupedList.qml" not in line)
             self.assertEqual(result.returncode, 0, output)
@@ -1056,3 +1056,101 @@ animations { slowdown 0.75; }''')
 
         with mock.patch.object(module, "pick_via_portal", return_value=(False, "")):
             self.assertEqual(module.main(), 2)
+
+    def test_cursor_themes_discover_local_system_symlinks_and_refresh(self):
+        with tempfile.TemporaryDirectory(prefix="cursor-themes-") as theme_dir:
+            base = Path(theme_dir)
+            fake_home = base / "home"
+            xdg_data_home = base / "xdg_data_home"
+            sys_share = base / "sys_share"
+            target = base / "external_cursor"
+
+            (fake_home / ".icons/LocalDotCursor/cursors").mkdir(parents=True)
+            (fake_home / ".icons/LocalDotCursor/index.theme").write_text("[Icon Theme]\nName=LocalDotCursor\nInherits=hicolor\n")
+            (xdg_data_home / "icons/RealIconTheme/16x16/apps").mkdir(parents=True)
+            (xdg_data_home / "icons/RealIconTheme/index.theme").write_text("[Icon Theme]\nName=RealIconTheme\nDirectories=16x16/apps\n")
+            (xdg_data_home / "icons/Xdg Space Cursor/cursors").mkdir(parents=True)
+            (target / "cursors").mkdir(parents=True)
+            (fake_home / ".icons/SymlinkedCursor").symlink_to(target)
+            (sys_share / "icons/SystemXdgCursor/cursors").mkdir(parents=True)
+            (sys_share / "icons/default/cursors").mkdir(parents=True)
+
+            delayed_theme = fake_home / ".icons/NewlyInstalledCursor/cursors"
+
+            output = self.load_components(
+                ["modules/ii/settings/pages/style/IconThemesConfig.qml", "modules/common/widgets/ConfigComboBox.qml"],
+                '''
+                function check(condition, message) { if (!condition) console.error("ASSERTION_FAILED", message); }
+                function findCombo(node, title) {
+                    if (!node || typeof node !== "object") return null;
+                    if (node.text === title && "comboBox" in node) return node;
+                    for (const child of (node.children || [])) {
+                        const hit = findCombo(child, title);
+                        if (hit) return hit;
+                    }
+                    for (const child of (node.data || [])) {
+                        const hit = findCombo(child, title);
+                        if (hit) return hit;
+                    }
+                    return null;
+                }
+                property var dynamicThemes: ["Alpha", "Beta"]
+                property string dynamicValue: "Alpha"
+                property int stage: 0
+                Timer {
+                    interval: 200; repeat: true; running: true
+                    onTriggered: {
+                        const themes = Array.from(SystemTheming.cursorThemes);
+                        const icons = Array.from(SystemTheming.iconThemes);
+                        if (fixtureWindow.stage === 0 && NiriConfig.ready && themes.includes("LocalDotCursor")) {
+                            fixtureWindow.check(icons.includes("RealIconTheme"), "real icon theme with Directories= is listed");
+                            fixtureWindow.check(!icons.includes("LocalDotCursor"), "cursor-only theme is excluded from iconThemes");
+                            fixtureWindow.check(!icons.includes("SystemXdgCursor"), "cursor-only theme without index.theme is excluded from iconThemes");
+                            fixtureWindow.check(themes.includes("Xdg Space Cursor"), "xdg data home cursor with spaces is listed");
+                            fixtureWindow.check(themes.includes("SymlinkedCursor"), "symlinked local cursor is listed");
+                            fixtureWindow.check(themes.includes("SystemXdgCursor"), "XDG_DATA_DIRS cursor is listed");
+                            fixtureWindow.check(!themes.includes("default"), "default directory is not duplicated");
+                            const comboRow = fixtureWindow.findCombo(loader0.item, "Cursor theme");
+                            fixtureWindow.check(!!comboRow, "cursor theme combo row exists");
+                            fixtureWindow.check(comboRow.model.some(item => item.value === "SymlinkedCursor"),
+                                "symlinked cursor appears in combo model");
+                            fixtureWindow.check(comboRow.comboBox.displayText === "LocalDotCursor",
+                                "initial niri cursor theme is selected");
+
+                            const preserveCombo = loader1.item;
+                            preserveCombo.visible = false;
+                            preserveCombo.model = Qt.binding(() => [{ displayName: "Default", value: "default" }]
+                                .concat(fixtureWindow.dynamicThemes.map(t => ({ displayName: t, value: t }))));
+                            preserveCombo.currentValue = Qt.binding(() => fixtureWindow.dynamicValue);
+                            preserveCombo.selected.connect(newValue => fixtureWindow.dynamicValue = newValue);
+                            preserveCombo.comboBox.currentIndex = 2;
+                            preserveCombo.comboBox.activated(2);
+                            fixtureWindow.dynamicThemes = ["Alpha", "Beta", "Gamma"];
+                            fixtureWindow.check(preserveCombo.comboBox.displayText === "Beta",
+                                "combo preserves selected theme when model refreshes");
+
+                            Quickshell.execDetached(["mkdir", "-p", ''' + json.dumps(str(delayed_theme)) + ''']);
+                            fixtureWindow.stage = 1;
+                            loader0.item.visible = false;
+                        } else if (fixtureWindow.stage === 1) {
+                            fixtureWindow.stage = 2;
+                            loader0.item.visible = true;
+                        } else if (fixtureWindow.stage === 2 && themes.includes("NewlyInstalledCursor")) {
+                            const comboRow = fixtureWindow.findCombo(loader0.item, "Cursor theme");
+                            fixtureWindow.check(comboRow.model.some(item => item.value === "NewlyInstalledCursor"),
+                                "newly installed cursor appears after returning to page");
+                            fixtureWindow.stage = 3;
+                            console.log("CURSOR_TEST_DONE");
+                            Qt.quit();
+                        }
+                    }
+                }
+                ''',
+                niri_config='cursor { xcursor-theme "LocalDotCursor"; xcursor-size 24; }',
+                env={
+                    "HOME": str(fake_home),
+                    "XDG_DATA_HOME": str(xdg_data_home),
+                    "XDG_DATA_DIRS": str(sys_share),
+                },
+            )
+            self.assertIn("CURSOR_TEST_DONE", output)
