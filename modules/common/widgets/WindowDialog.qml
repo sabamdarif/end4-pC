@@ -9,6 +9,7 @@ Rectangle {
     id: root
 
     property bool show: false
+    property bool dynamicHeight: false
     default property alias data: contentColumn.data
     property real backgroundHeight: dialogBackground.implicitHeight
     property real backgroundWidth: 350
@@ -30,7 +31,11 @@ Rectangle {
 
     onShowChanged: {
         dialogBackgroundHeightAnimation.easing.bezierCurve = (show ? Appearance.animationCurves.emphasizedDecel : Appearance.animationCurves.emphasizedAccel)
-        dialogBackground.implicitHeight = show ? backgroundHeight : 0
+        if (root.dynamicHeight) {
+            dialogBackground.implicitHeight = Qt.binding(() => root.show ? (contentColumn.implicitHeight + dialogBackground.radius * 2) : 0)
+        } else {
+            dialogBackground.implicitHeight = show ? backgroundHeight : 0
+        }
     }
 
     radius: Appearance.rounding.screenRounding - Appearance.sizes.windowGapsOut + 1

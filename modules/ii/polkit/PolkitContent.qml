@@ -44,6 +44,7 @@ Item {
     WindowDialog {
         anchors.centerIn: parent
         backgroundWidth: 450
+        dynamicHeight: true
         show: false
         Component.onCompleted: {
             show = true

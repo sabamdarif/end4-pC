@@ -65,37 +65,47 @@ TextField {
                 animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
             }
         }
+    }
 
-        RippleButton {
-            visible: filterField.clearable && filterField.text.length > 0
-            anchors {
-                right: parent.right
-                rightMargin: 6
-                verticalCenter: parent.verticalCenter
-            }
+    RippleButton {
+        id: clearButton
+        objectName: "toolbarTextFieldClearButton"
+        z: 2
+        visible: filterField.clearable && filterField.text.length > 0
+        anchors {
+            right: parent.right
+            rightMargin: 6
+            verticalCenter: parent.verticalCenter
+        }
+        implicitWidth: 32
+        implicitHeight: 32
+        padding: 0
+        buttonRadius: Appearance.rounding.full
+        buttonRadiusPressed: Appearance.rounding.verysmall
+        colBackground: "transparent"
+        colBackgroundHover: Appearance.colors.colLayer3Hover
+        colRipple: Appearance.colors.colLayer3Active
+        onClicked: {
+            filterField.text = ""
+            filterField.cleared()
+            filterField.forceActiveFocus()
+        }
+
+        contentItem: Item {
             implicitWidth: 32
             implicitHeight: 32
-            buttonRadius: Appearance.rounding.full
-            buttonRadiusPressed: Appearance.rounding.verysmall
-            colBackground: "transparent"
-            colBackgroundHover: Appearance.colors.colLayer3Hover
-            colRipple: Appearance.colors.colLayer3Active
-            onClicked: {
-                filterField.text = ""
-                filterField.cleared()
-                filterField.forceActiveFocus()
-            }
-
-            contentItem: MaterialSymbol {
+            MaterialSymbol {
                 anchors.centerIn: parent
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
                 text: "close"
                 iconSize: Appearance.font.pixelSize.normal
                 color: Appearance.colors.colSubtext
             }
+        }
 
-            StyledToolTip {
-                text: Translation.tr("Clear search")
-            }
+        StyledToolTip {
+            text: Translation.tr("Clear search")
         }
     }
 }

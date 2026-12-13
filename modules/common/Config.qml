@@ -798,6 +798,15 @@ Singleton {
                 property bool centerTitle: true
             }
 
+            property JsonObject firewall: JsonObject {
+                property bool portWatchAutoRefresh: false
+                property int portWatchIntervalMs: 5000
+                property bool lockdownActive: false
+                property string lockdownSavedIncoming: "deny"
+                property string lockdownSavedOutgoing: "allow"
+                property string lockdownSavedRouted: "deny"
+            }
+
             property JsonObject hacks: JsonObject {
                 property int arbitraryRaceConditionDelay: 20 // milliseconds
             }
