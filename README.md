@@ -386,6 +386,7 @@ Huge thanks to the people who made this possible:
 - **[@pctrade](https://github.com/pctrade)** for the Material 3 Expressive fork this checkout builds on.
 - **[@gh0stzk](https://github.com/gh0stzk)** — for providing the weather API integration that made the weather widget possible 🙌
 - **[@StarS2112](https://github.com/StarS2112)** — for showcasing this fork 🙌
+- **[Ryoku-dev/ryoku](https://github.com/Ryoku-dev/ryoku)** for the wallpaper transition and audio visualizer shaders.
 
 ---
 

@@ -98,7 +98,18 @@ Variants {
         property int centeredWallpaperSize: Config.options.background.centeredWallpaperSize
         property color centeredWallpaperColor: root.getColorFromName(Config.options.background.centeredWallpaperColor)
 
-        property var shaderList: ["circlePit", "circleSelect", "magic", "Doom", "Peel", "transition", "pixelate", "stripes", "crt", "dissolve", "glitch", "ripple", "shatter"]
+        property var shaderList: [
+            "circlePit", "circleSelect", "magic", "Doom", "Peel", "transition",
+            "pixelate", "stripes", "crt", "dissolve", "glitch", "ripple", "shatter",
+            "inirInk", "inirMelt", "inirPrism",
+            "voronoi-shatter", "liquid-ripple", "bounce", "chromatic-bloom",
+            "ink-splash", "smoke", "flyeye", "puzzle-right", "plasma-flow", "crosswarp"
+        ]
+        readonly property var slowShaders: [
+            "inirInk", "inirMelt", "inirPrism",
+            "voronoi-shatter", "liquid-ripple", "bounce", "chromatic-bloom",
+            "ink-splash", "smoke", "flyeye", "puzzle-right", "plasma-flow", "crosswarp"
+        ]
         property string currentShader: "pixelate"
         property string wallpaperAnimation: Config.options.background.wallpaperAnimation ?? "random"
 
@@ -215,6 +226,7 @@ Variants {
             } else {
                 bgRoot.currentShader = bgRoot.wallpaperAnimation
             }
+            transitionEffect.seed = Math.random()
             bgRoot.transitionPending = true
             wallpaper.source = wallpaperPath
             if (wallpaper.status === Image.Ready) {
@@ -230,7 +242,7 @@ Variants {
             property: "transitionProgress"
             from: 0.0
             to: 1.0
-            duration: 1000
+            duration: bgRoot.slowShaders.includes(bgRoot.currentShader) ? 1500 : 1000
             easing.type: Easing.InOutQuad
             onFinished: {
                 previousWallpaper.source = bgRoot.currentWallpaperSource
@@ -306,11 +318,15 @@ Variants {
                 property var toImage: wallpaper
                 property var source1: previousWallpaper
                 property var source2: wallpaper
+                property var oldTex: previousWallpaper
+                property var newTex: wallpaper
                 property real time: 0.0
+                property real seed: 0.0
                 property real progress: bgRoot.transitionProgress
                 property real aspectX: width / height
                 property real aspectY: 1.0
                 property vector2d aspectRatio: Qt.vector2d(aspectX, aspectY)
+                property vector2d res: Qt.vector2d(width, height)
                 property vector2d origin: Qt.vector2d(0.5, 0.5)
                 fragmentShader: bgRoot.wallpaperAnimation !== ""
                     ? Qt.resolvedUrl(`shaders/${bgRoot.currentShader}.frag.qsb`)

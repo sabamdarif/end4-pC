@@ -199,7 +199,7 @@ ContentPage {
             visible: settingsVisualizer.entry.enable
 
             readonly property var entry: Config.options.background.widgets.visualizer
-            readonly property bool bandStyle: ["mirror", "aurora", "dots", "fluid"].includes(entry.style)
+            readonly property bool bandStyle: ["mirror", "aurora", "dots", "wave"].includes(entry.style)
 
             ContentSubsection {
                 title: Translation.tr("Style")
@@ -231,6 +231,11 @@ ContentPage {
                             value: "ring"
                         },
                         {
+                            displayName: Translation.tr("Ring Wave"),
+                            icon: "radio_button_checked",
+                            value: "ringWave"
+                        },
+                        {
                             displayName: Translation.tr("Dots"),
                             icon: "grid_on",
                             value: "dots"
@@ -241,9 +246,9 @@ ContentPage {
                             value: "halo"
                         },
                         {
-                            displayName: Translation.tr("Fluid"),
-                            icon: "water_drop",
-                            value: "fluid"
+                            displayName: Translation.tr("Wave"),
+                            icon: "graphic_eq",
+                            value: "wave"
                         }
                     ]
                 }
@@ -251,7 +256,7 @@ ContentPage {
 
             NoticeBox {
                 Layout.fillWidth: true
-                visible: settingsVisualizer.entry.style === "ring"
+                visible: settingsVisualizer.entry.style === "ring" || settingsVisualizer.entry.style === "ringWave"
                 materialIcon: "touch_app"
                 text: Translation.tr("Drag the ring on your desktop to move it, drag its corner to resize it")
             }
@@ -307,7 +312,7 @@ ContentPage {
                     }
                 }
                 ConfigSlider {
-                    visible: settingsVisualizer.entry.style === "ring"
+                    visible: settingsVisualizer.entry.style === "ring" || settingsVisualizer.entry.style === "ringWave"
                     text: Translation.tr("Size")
                     buttonIcon: "aspect_ratio"
                     usePercentTooltip: false

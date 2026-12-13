@@ -16,8 +16,8 @@ AbstractBackgroundWidget {
 
     // "bars" is the original Rectangle visualizer, the others are shaders/<style>.frag.qsb
     readonly property string style: configEntry.style ?? "bars"
-    readonly property bool shaderStyle: ["aurora", "ring", "dots", "mirror", "halo", "fluid"].includes(style)
-    readonly property bool isRing: style === "ring"
+    readonly property bool shaderStyle: ["aurora", "ring", "ringWave", "dots", "mirror", "halo", "wave"].includes(style)
+    readonly property bool isRing: style === "ring" || style === "ringWave"
     // The halo frames the whole screen instead of sitting in a band at the bottom
     readonly property bool isHalo: style === "halo"
     readonly property bool useCoverColors: shaderStyle && (configEntry.colorSource ?? "theme") === "cover"
@@ -41,7 +41,6 @@ AbstractBackgroundWidget {
     function restoreXYBinding() {
         root.x = Qt.binding(() => root.isRing ? root.targetX : 0);
         root.y = Qt.binding(() => root.isRing ? root.targetY : root.isHalo ? 0 : root.screenHeight - root.implicitHeight);
-        root.z = Qt.binding(() => root.targetZ);
     }
 
     // Palettes: color1 and color2 carry the shape, color3 the accent (peaks, fallback cover)
@@ -50,9 +49,10 @@ AbstractBackgroundWidget {
         switch (root.style) {
             case "aurora": return [c.m3primary, c.m3tertiary, c.m3secondary];
             case "ring": return [c.m3primary, c.m3tertiary, c.m3primaryContainer];
+            case "ringWave": return [c.m3primary, c.m3tertiary, c.m3secondary];
             case "dots": return [c.m3onBackground, c.m3primary, c.m3error];
             case "halo": return [c.m3primary, c.m3tertiary, c.m3secondary];
-            case "fluid": return [c.m3primary, c.m3tertiary, c.m3secondary];
+            case "wave": return [c.m3primary, c.m3tertiary, c.m3secondary];
             default: return [c.m3primary, c.m3primaryContainer, c.m3tertiary];
         }
     }
