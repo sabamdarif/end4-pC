@@ -12,6 +12,9 @@ Singleton {
     property bool ready: false
     property int readWriteDelay: 50 // milliseconds
     property bool blockWrites: false
+    property bool _writing: false
+    property bool _dirtyWhileWriting: false
+    property bool _ignoreSelfChange: false
 
     function setNestedValue(nestedKey, value) {
         let keys = nestedKey.split(".");
@@ -44,6 +47,13 @@ Singleton {
     }
 
     Timer {
+        id: selfChangeResetTimer
+        interval: 150
+        repeat: false
+        onTriggered: root._ignoreSelfChange = false
+    }
+
+    Timer {
         id: fileReloadTimer
         interval: root.readWriteDelay
         repeat: false
@@ -57,6 +67,14 @@ Singleton {
         interval: root.readWriteDelay
         repeat: false
         onTriggered: {
+            if (root._writing) {
+                root._dirtyWhileWriting = true
+                return
+            }
+            root._writing = true
+            root._ignoreSelfChange = true
+            selfChangeResetTimer.restart()
+            fileReloadTimer.stop()
             configFileView.writeAdapter()
         }
     }
@@ -66,9 +84,41 @@ Singleton {
         path: root.filePath
         watchChanges: true
         blockWrites: root.blockWrites
-        onFileChanged: fileReloadTimer.restart()
-        onAdapterUpdated: fileWriteTimer.restart()
-        onLoaded: root.ready = true
+        onFileChanged: {
+            if (fileWriteTimer.running || root._writing || root._dirtyWhileWriting) return
+            if (root._ignoreSelfChange) {
+                root._ignoreSelfChange = false
+                selfChangeResetTimer.stop()
+                return
+            }
+            fileReloadTimer.restart()
+        }
+        onAdapterUpdated: {
+            if (!root.ready) return
+            fileWriteTimer.restart()
+        }
+        onSaved: {
+            root._writing = false
+            selfChangeResetTimer.restart()
+            if (root._dirtyWhileWriting) {
+                root._dirtyWhileWriting = false
+                fileWriteTimer.restart()
+            }
+        }
+        onSaveFailed: error => {
+            root._writing = false
+            root._dirtyWhileWriting = false
+            root._ignoreSelfChange = false
+            selfChangeResetTimer.stop()
+        }
+        onLoaded: {
+            const migratedFluid = configOptionsJsonAdapter.background.widgets.visualizer.style === "fluid"
+            if (migratedFluid)
+                configOptionsJsonAdapter.background.widgets.visualizer.style = "wave"
+            root.ready = true
+            if (migratedFluid)
+                fileWriteTimer.restart()
+        }
         onLoadFailed: error => {
             if (error == FileViewError.FileNotFound) {
                 writeAdapter();
@@ -271,10 +321,10 @@ Singleton {
                         property string placementStrategy: "free"
                         property real x: 0
                         property real y: 840
-                        property string style: "bars" // "bars", "mirror", "aurora", "ring", "dots", "halo", "fluid"
+                        property string style: "bars" // "bars", "mirror", "aurora", "ring", "ringWave", "dots", "halo", "wave"
                         property string colorSource: "theme" // "theme", "cover"
                         property real sensitivity: 1
-                        property int height: 260 // mirror, aurora, dots and fluid
+                        property int height: 260 // mirror, aurora, dots and wave
                         property int ringSize: 380
                     }
 

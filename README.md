@@ -1,7 +1,3 @@
-
-
-
-
 <div align="center">
 
 # 💠 end4-pC
@@ -29,14 +25,15 @@ Customized and maintained by **[sabamdarif](https://github.com/sabamdarif)**
 ---
 
 ## 📸 Screenshots
+
 <div align="center">
 
-| 🎵 Lyrics | 🖼️ Online Wallpapers |
-|:---:|:---:|
+|             🎵 Lyrics              |        🖼️ Online Wallpapers        |
+| :--------------------------------: | :--------------------------------: |
 | ![Screenshot 1](screenshots/1.png) | ![Screenshot 2](screenshots/2.png) |
-| 🪟 Desktop Widgets | 🔧 Niri Configs |
+|         🪟 Desktop Widgets         |          🔧 Niri Configs           |
 | ![Screenshot 5](screenshots/5.png) | ![Screenshot 6](screenshots/6.png) |
-| ⚙️ Configurable Bar | ✨ And More |
+|        ⚙️ Configurable Bar         |            ✨ And More             |
 | ![Screenshot 3](screenshots/3.png) | ![Screenshot 4](screenshots/4.png) |
 
 </div>
@@ -326,55 +323,55 @@ Only the core list is needed for the shell to start and work. Feature-gated pack
 
 ### Core
 
-| Programs | Arch package | Used for |
-| --- | --- | --- |
-| `niri msg` | niri | compositor control: workspaces, windows, outputs, keybinds, event stream |
-| `systemctl`, `loginctl`, `busctl`, `hostnamectl` | systemd | suspend, reboot, lock session, system info |
-| `pkexec` | polkit | admin actions (user management, per-host daemon toggles) |
-| `nmcli` | networkmanager | Wi-Fi and ethernet state |
-| `curl` | curl | public IP, weather, media cover art, online wallpapers |
-| `jq` | jq | JSON parsing |
-| `gsettings`, `gio` | glib2 | sound, GTK, icon and cursor themes; trash operations (trash needs `gvfs`) |
-| `xdg-open`, `xdg-mime`, `xdg-settings` | xdg-utils | opening files and links, default app handling |
-| `wl-copy`, `wl-paste` | wl-clipboard | clipboard panel |
-| `cliphist` | cliphist | clipboard history |
-| `notify-send` | libnotify | system notifications |
-| `magick`, `convert`, `identify` | imagemagick | thumbnails, image cropping and conversion |
-| `ffmpeg` | ffmpeg | video thumbnails, live wallpaper processing |
-| `python3` | python | helper scripts (screen time, keybind list, autostart entries, lyrics) |
-| `bash`, `pkill`, `pidof`, `killall`, `kill`, `free`, `lscpu`, `nice` | bash, procps-ng, psmisc, util-linux | console snippets, process checks, system info |
-| `cat`, `grep`, `sed`, `awk`, `find`, `xargs`, `df`, `stat`, `touch`, `file`, `which` | coreutils, grep, sed, gawk, findutils, file, which | shell snippets for system info and config checks |
-| `sensors` | lm_sensors | CPU and GPU temperatures |
-| `secret-tool` | libsecret | keyring storage on lock screens (needs `gnome-keyring`) |
+| Programs                                                                             | Arch package                                       | Used for                                                                  |
+| ------------------------------------------------------------------------------------ | -------------------------------------------------- | ------------------------------------------------------------------------- |
+| `niri msg`                                                                           | niri                                               | compositor control: workspaces, windows, outputs, keybinds, event stream  |
+| `systemctl`, `loginctl`, `busctl`, `hostnamectl`                                     | systemd                                            | suspend, reboot, lock session, system info                                |
+| `pkexec`                                                                             | polkit                                             | admin actions (user management, per-host daemon toggles)                  |
+| `nmcli`                                                                              | networkmanager                                     | Wi-Fi and ethernet state                                                  |
+| `curl`                                                                               | curl                                               | public IP, weather, media cover art, online wallpapers                    |
+| `jq`                                                                                 | jq                                                 | JSON parsing                                                              |
+| `gsettings`, `gio`                                                                   | glib2                                              | sound, GTK, icon and cursor themes; trash operations (trash needs `gvfs`) |
+| `xdg-open`, `xdg-mime`, `xdg-settings`                                               | xdg-utils                                          | opening files and links, default app handling                             |
+| `wl-copy`, `wl-paste`                                                                | wl-clipboard                                       | clipboard panel                                                           |
+| `cliphist`                                                                           | cliphist                                           | clipboard history                                                         |
+| `notify-send`                                                                        | libnotify                                          | system notifications                                                      |
+| `magick`, `convert`, `identify`                                                      | imagemagick                                        | thumbnails, image cropping and conversion                                 |
+| `ffmpeg`                                                                             | ffmpeg                                             | video thumbnails, live wallpaper processing                               |
+| `python3`                                                                            | python                                             | helper scripts (screen time, keybind list, autostart entries, lyrics)     |
+| `bash`, `pkill`, `pidof`, `killall`, `kill`, `free`, `lscpu`, `nice`                 | bash, procps-ng, psmisc, util-linux                | console snippets, process checks, system info                             |
+| `cat`, `grep`, `sed`, `awk`, `find`, `xargs`, `df`, `stat`, `touch`, `file`, `which` | coreutils, grep, sed, gawk, findutils, file, which | shell snippets for system info and config checks                          |
+| `sensors`                                                                            | lm_sensors                                         | CPU and GPU temperatures                                                  |
+| `secret-tool`                                                                        | libsecret                                          | keyring storage on lock screens (needs `gnome-keyring`)                   |
 
 ### Feature-gated
 
-| Feature | Programs | Arch packages |
-| --- | --- | --- |
-| Screenshot | `grim`, `satty` | grim, satty |
-| Color picker | `slurp` | slurp |
-| Wi-Fi QR sharing | `qrencode` | qrencode |
-| Drive discovery and events | `lsblk`, `udevadm` | util-linux, systemd |
-| Mount and safely eject drives | `udisksctl` | udisks2 |
-| SMART drive health | `smartctl` | smartmontools |
-| MTP phones | `gio`, Python `gi`, GVfs MTP backend | glib2, python-gobject, gvfs-mtp |
-| Flatpak permission editor | `flatpak`, Python `gi` with Flatpak/Gio bindings; portal permission store for dynamic permissions | flatpak, python-gobject, xdg-desktop-portal |
-| Audio visualizer | `cava` | cava |
-| Stop an existing screen recording | `wf-recorder` | wf-recorder |
-| System sound fallbacks | `paplay`, `pw-play`, `canberra-gtk-play` (first available wins) | libpulse, pipewire-audio, libcanberra |
-| Mic mute quick toggle | `wpctl` | wireplumber |
-| Brightness control | `brightnessctl`, `ddcutil` | brightnessctl, ddcutil |
-| Night light | `wlsunset` | wlsunset |
-| Live wallpaper | `mpvpaper`, `socat`, `swaybg` | mpvpaper, socat, swaybg |
-| Theming from wallpaper | `matugen` 4.2+ and Python 3.11+ (standard library only); optional Qt platform themes | matugen, python, qt6ct, qt5ct |
-| File pickers | `kdialog` or `yad` | kdialog, yad |
-| File search | `fd` | fd |
-| GPU detection (System info) | `glxinfo`, `lspci` | mesa-utils, pciutils |
-| Fingerprint availability | `fprintd-list` | fprintd |
-| Keyboard layout test | `wtype` | wtype |
-| Update checks | `checkupdates`, `paru` or `yay`, `flatpak` | pacman-contrib, paru or yay, flatpak |
-| Cloudflare WARP toggle | `warp-cli` | cloudflare-warp-bin (AUR) |
-| Optional wallpaper upscale | `upscayl` | upscayl-bin (AUR) |
+| Feature                           | Programs                                                                                          | Arch packages                               |
+| --------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| Screenshot                        | `grim`, `satty`                                                                                   | grim, satty                                 |
+| Color picker                      | `slurp`                                                                                           | slurp                                       |
+| Wi-Fi QR sharing                  | `qrencode`                                                                                        | qrencode                                    |
+| Drive discovery and events        | `lsblk`, `udevadm`                                                                                | util-linux, systemd                         |
+| Mount and safely eject drives     | `udisksctl`                                                                                       | udisks2                                     |
+| SMART drive health                | `smartctl`                                                                                        | smartmontools                               |
+| MTP phones                        | `gio`, Python `gi`, GVfs MTP backend                                                              | glib2, python-gobject, gvfs-mtp             |
+| Flatpak permission editor         | `flatpak`, Python `gi` with Flatpak/Gio bindings; portal permission store for dynamic permissions | flatpak, python-gobject, xdg-desktop-portal |
+| Audio visualizer                  | `cava`                                                                                            | cava                                        |
+| Stop an existing screen recording | `wf-recorder`                                                                                     | wf-recorder                                 |
+| System sound fallbacks            | `paplay`, `pw-play`, `canberra-gtk-play` (first available wins)                                   | libpulse, pipewire-audio, libcanberra       |
+| Mic mute quick toggle             | `wpctl`                                                                                           | wireplumber                                 |
+| Brightness control                | `brightnessctl`, `ddcutil`                                                                        | brightnessctl, ddcutil                      |
+| Night light                       | `wlsunset`                                                                                        | wlsunset                                    |
+| Live wallpaper                    | `mpvpaper`, `socat`, `swaybg`                                                                     | mpvpaper, socat, swaybg                     |
+| Theming from wallpaper            | `matugen` 4.2+ and Python 3.11+ (standard library only); optional Qt platform themes              | matugen, python, qt6ct, qt5ct               |
+| File pickers                      | `kdialog` or `yad`                                                                                | kdialog, yad                                |
+| File search                       | `fd`                                                                                              | fd                                          |
+| GPU detection (System info)       | `glxinfo`, `lspci`                                                                                | mesa-utils, pciutils                        |
+| Fingerprint availability          | `fprintd-list`                                                                                    | fprintd                                     |
+| Keyboard layout test              | `wtype`                                                                                           | wtype                                       |
+| Update checks                     | `checkupdates`, `paru` or `yay`, `flatpak`                                                        | pacman-contrib, paru or yay, flatpak        |
+| Cloudflare WARP toggle            | `warp-cli`                                                                                        | cloudflare-warp-bin (AUR)                   |
+| Optional wallpaper upscale        | `upscayl`                                                                                         | upscayl-bin (AUR)                           |
 
 A few programs are user-configurable app defaults in the settings rather than hardcoded dependencies: the terminal emulator (chosen from installed terminals), `fish`, `dolphin`, `pavucontrol` (or `pavucontrol-qt`), `plasma-systemmonitor` and the `kcmshell6` Plasma settings modules (packages `fish`, `dolphin`, `pavucontrol`, `pavucontrol-qt`, `plasma-systemmonitor`, `kcmutils`), which open system monitors, mixer, user and Bluetooth settings. Gnome keyring sync (`gnome-keyring`) and `gvfs` are strictly optional.
 
@@ -386,7 +383,7 @@ Huge thanks to the people who made this possible:
 - **[@pctrade](https://github.com/pctrade)** for the Material 3 Expressive fork this checkout builds on.
 - **[@gh0stzk](https://github.com/gh0stzk)** — for providing the weather API integration that made the weather widget possible 🙌
 - **[@StarS2112](https://github.com/StarS2112)** — for showcasing this fork 🙌
-- **[Ryoku-dev/ryoku](https://github.com/Ryoku-dev/ryoku)** for the wallpaper transition and audio visualizer shaders.
+- **[Ryoku-dev/ryoku](https://github.com/Ryoku-dev/ryoku)** for some of the wallpaper transition and audio visualizer shaders.
 
 ---
 
