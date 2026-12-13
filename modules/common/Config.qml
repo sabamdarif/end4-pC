@@ -271,10 +271,10 @@ Singleton {
                         property string placementStrategy: "free"
                         property real x: 0
                         property real y: 840
-                        property string style: "bars" // "bars", "mirror", "aurora", "ring", "dots", "halo"
+                        property string style: "bars" // "bars", "mirror", "aurora", "ring", "dots", "halo", "fluid"
                         property string colorSource: "theme" // "theme", "cover"
                         property real sensitivity: 1
-                        property int height: 260 // mirror, aurora and dots
+                        property int height: 260 // mirror, aurora, dots and fluid
                         property int ringSize: 380
                     }
 

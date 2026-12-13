@@ -199,7 +199,7 @@ ContentPage {
             visible: settingsVisualizer.entry.enable
 
             readonly property var entry: Config.options.background.widgets.visualizer
-            readonly property bool bandStyle: ["mirror", "aurora", "dots"].includes(entry.style)
+            readonly property bool bandStyle: ["mirror", "aurora", "dots", "fluid"].includes(entry.style)
 
             ContentSubsection {
                 title: Translation.tr("Style")
@@ -239,6 +239,11 @@ ContentPage {
                             displayName: Translation.tr("Halo"),
                             icon: "brightness_empty",
                             value: "halo"
+                        },
+                        {
+                            displayName: Translation.tr("Fluid"),
+                            icon: "water_drop",
+                            value: "fluid"
                         }
                     ]
                 }
